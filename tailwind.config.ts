@@ -14,7 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
+        sans: ['Outfit Symbols', 'Lufga', 'Outfit', 'sans-serif'],
+        numeric: ['Outfit', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",

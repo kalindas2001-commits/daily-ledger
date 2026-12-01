@@ -6,5 +6,7 @@ import { registerServiceWorker } from "./lib/push";
 
 registerServiceWorker();
 
-createRoot(document.getElementById("root")!).render(<App />);
+document.documentElement.classList.toggle('dark', localStorage.getItem('jluc-theme') !== 'light');
+const root = document.getElementById('root');
+if (root) createRoot(root).render(<App />);
 

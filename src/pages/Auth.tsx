@@ -8,8 +8,11 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Lock, User, Mail, Phone, UserCircle2, KeyRound, Building2, CheckCircle2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import ForgotPassword from './ForgotPassword';
+import { useTheme } from '@/hooks/useTheme';
+import { Moon, Sun } from 'lucide-react';
 
 export default function Auth() {
+  const { theme, toggle } = useTheme();
   const { signIn } = useAuth();
   const [showForgot, setShowForgot] = useState(false);
 
@@ -87,10 +90,13 @@ export default function Auth() {
   if (showForgot) return <ForgotPassword onBack={() => setShowForgot(false)} />;
 
   return (
-    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-gradient-to-br from-background via-background to-primary/5 p-4">
-      <Card className="w-full max-w-sm shadow-xl border-border/50">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background p-4 sm:p-8">
+      <Button variant="outline" size="icon" onClick={toggle} className="absolute right-4 top-4" aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+        {theme === 'dark' ? <Sun /> : <Moon />}
+      </Button>
+      <Card className="w-full max-w-sm border-border">
         <CardHeader className="text-center space-y-3 pb-2">
-          <img src="/icon-192.png" alt="CungaCash" className="w-16 h-16 mx-auto rounded-2xl shadow-lg" />
+          <img src="/icon-192.png" alt="CungaCash" className="w-14 h-14 mx-auto rounded-lg" />
           <div>
             <CardTitle className="text-2xl font-bold tracking-tight">CungaCash</CardTitle>
             <CardDescription className="mt-1">Track your finances with confidence</CardDescription>
@@ -121,10 +127,10 @@ export default function Auth() {
                 <Button type="submit" className="w-full h-11 font-semibold" disabled={siLoading}>
                   {siLoading ? 'Signing in…' : 'Sign In'}
                 </Button>
-                <button type="button" onClick={() => setShowForgot(true)}
-                  className="w-full text-xs text-primary hover:underline text-center">
+                <Button variant="link" type="button" onClick={() => setShowForgot(true)}
+                  className="w-full text-xs text-primary text-center">
                   Forgot password?
-                </button>
+                </Button>
               </form>
             </TabsContent>
 

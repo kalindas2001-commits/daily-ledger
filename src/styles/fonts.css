@@ -1,0 +1,5 @@
+/* Uploaded Lufga demo fonts; Outfit supplies digits and typographic symbols. */
+@font-face { font-family: "Lufga"; font-style: normal; font-weight: 400; font-display: swap; src: url("/__l5e/assets-v1/b57808ab-16d5-405c-a13c-490249a5cf98/lufga-regular.otf") format("opentype"); }
+@font-face { font-family: "Lufga"; font-style: normal; font-weight: 500; font-display: swap; src: url("/__l5e/assets-v1/e36ec79a-cf64-4c0a-820e-346913d78ced/lufga-medium.otf") format("opentype"); }
+@font-face { font-family: "Lufga"; font-style: normal; font-weight: 600; font-display: swap; src: url("/__l5e/assets-v1/7b6c9700-81b5-45d7-ac87-ab1701748265/lufga-semibold.otf") format("opentype"); }
+@font-face { font-family: "Lufga"; font-style: normal; font-weight: 700; font-display: swap; src: url("/__l5e/assets-v1/5490253c-6dd0-4c74-b4f3-f1064407a9ba/lufga-bold.otf") format("opentype"); }

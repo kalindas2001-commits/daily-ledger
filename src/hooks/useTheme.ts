@@ -3,9 +3,9 @@ import { useState, useEffect } from 'react';
 export function useTheme() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
-      return (localStorage.getItem('jluc-theme') as 'light' | 'dark') || 'light';
+      return localStorage.getItem('jluc-theme') === 'light' ? 'light' : 'dark';
     }
-    return 'light';
+    return 'dark';
   });
 
   useEffect(() => {

@@ -1,4 +1,6 @@
 # Current work
+- [ ] Apply reference-based shared light/dark interface, Lufga lettering and Outfit numbers throughout the platform without changing records.
+- [ ] Verify typography, theme switching and responsive presentation.
 - [ ] Correct Smart Insights dividers inside cards and verify responsive spacing and contrast.
 - [ ] Add permission-gated Android background message collection and reliable resume syncing.
 - [ ] Verify background delivery and automatic posting on a physical phone — requires device testing and validated automation safeguards.
