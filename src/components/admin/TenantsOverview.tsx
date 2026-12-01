@@ -12,7 +12,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
-const PALETTE = ['hsl(160, 84%, 39%)', 'hsl(38, 92%, 50%)', 'hsl(200, 70%, 50%)', 'hsl(280, 60%, 50%)', 'hsl(0, 72%, 51%)', 'hsl(120, 50%, 40%)', 'hsl(340, 65%, 50%)'];
+const PALETTE = Array.from({ length: 8 }, (_, i) => `hsl(var(--chart-${i + 1}))`);
 const PAGE_SIZE = 20;
 
 interface TenantRow {
@@ -127,8 +127,8 @@ export default function TenantsOverview() {
                 <BarChart data={tenantChart}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="name" fontSize={10} /><YAxis fontSize={10} /><Tooltip /><Legend />
-                  <Bar dataKey="Income" fill="hsl(160, 84%, 39%)" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="Expense" fill="hsl(0, 72%, 51%)" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Income" fill="hsl(var(--income))" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Expense" fill="hsl(var(--expense))" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -246,8 +246,8 @@ export default function TenantsOverview() {
                   <ResponsiveContainer>
                     <BarChart data={drilldown.monthly_trend}>
                       <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" fontSize={10} /><YAxis fontSize={10} /><Tooltip />
-                      <Bar dataKey="income" fill="hsl(160, 84%, 39%)" />
-                      <Bar dataKey="expense" fill="hsl(0, 72%, 51%)" />
+                      <Bar dataKey="income" fill="hsl(var(--income))" />
+                      <Bar dataKey="expense" fill="hsl(var(--expense))" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div></CardContent></Card>

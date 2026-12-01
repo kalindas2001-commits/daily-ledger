@@ -9,7 +9,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 
-const PIE_COLORS = ['hsl(160, 84%, 39%)', 'hsl(38, 92%, 50%)', 'hsl(200, 70%, 50%)', 'hsl(280, 60%, 50%)', 'hsl(0, 72%, 51%)', 'hsl(120, 50%, 40%)', 'hsl(340, 65%, 50%)', 'hsl(60, 70%, 45%)'];
+const PIE_COLORS = Array.from({ length: 8 }, (_, i) => `hsl(var(--chart-${i + 1}))`);
 
 type RangeKey = 'today' | 'week' | 'month' | '3months' | '6months' | 'year';
 
@@ -36,10 +36,10 @@ type Insight = {
 
 function InsightCard({ insight }: { insight: Insight }) {
   const tone =
-    insight.type === 'critical' ? 'border-destructive/40 bg-destructive/5'
-    : insight.type === 'warning' ? 'border-accent/40 bg-accent/5'
-    : insight.type === 'success' ? 'border-income/40 bg-income/5'
-    : 'border-border bg-muted/40';
+    insight.type === 'critical' ? 'border-destructive/30 bg-card'
+    : insight.type === 'warning' ? 'border-accent/30 bg-card'
+    : insight.type === 'success' ? 'border-income/30 bg-card'
+    : 'border-border bg-card';
   const iconTone =
     insight.type === 'critical' ? 'bg-destructive/10 text-destructive'
     : insight.type === 'warning' ? 'bg-accent/10 text-foreground'
@@ -314,7 +314,7 @@ export default function Dashboard() {
   }, [loans]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Range selector */}
       <div className="flex justify-end">
         <Select value={rangeKey} onValueChange={(v) => setRangeKey(v as RangeKey)}>
@@ -331,7 +331,7 @@ export default function Dashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
         <KPICard title="Income" value={`${fmt(stats.income)} RWF`} icon={TrendingUp} variant="income" />
         <KPICard title="Expense" value={`${fmt(stats.expense)} RWF`} icon={TrendingDown} variant="expense" />
         <KPICard title="Net Balance" value={`${fmt(net)} RWF`} icon={DollarSign} variant={net >= 0 ? 'income' : 'expense'} />
@@ -343,7 +343,7 @@ export default function Dashboard() {
       {/* Analytics Insights */}
       {insights.length > 0 && (
         <section className="space-y-3" aria-label="Smart Insights">
-          <CardHeader className="pb-3">
+          <CardHeader className="px-0 pb-0">
             <CardTitle className="text-sm flex flex-wrap items-center gap-2">
               <Lightbulb className="w-4 h-4 text-accent" /> Smart Insights
               <span className="ml-auto text-xs font-normal text-foreground">
@@ -383,7 +383,7 @@ export default function Dashboard() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Bar chart */}
         <Card className="lg:col-span-2">
           <CardHeader>
@@ -397,8 +397,8 @@ export default function Dashboard() {
                   <XAxis dataKey="date" fontSize={12} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                   <YAxis fontSize={12} tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                   <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} />
-                  <Bar dataKey="Income" fill="hsl(160, 84%, 39%)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Expense" fill="hsl(0, 72%, 51%)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Income" fill="hsl(var(--income))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Expense" fill="hsl(var(--expense))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -481,14 +481,14 @@ function KPICard({ title, value, icon: Icon, variant }: { title: string; value: 
   return (
     <Card>
       <CardContent className="p-4 sm:p-5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs sm:text-sm text-muted-foreground">{title}</p>
-            <p className={cn('text-lg sm:text-2xl font-bold mt-1 truncate', variant === 'income' ? 'text-income' : 'text-expense')}>
+            <p className={cn('font-numeric text-lg sm:text-xl font-semibold mt-1 break-words leading-7', variant === 'income' ? 'text-income' : 'text-expense')}>
               {value}
             </p>
           </div>
-          <div className={cn('w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0', variant === 'income' ? 'bg-income/10' : 'bg-expense/10')}>
+          <div className={cn('w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0', variant === 'income' ? 'bg-income/10' : 'bg-expense/10')}>
             <Icon className={cn('w-4 h-4 sm:w-5 sm:h-5', variant === 'income' ? 'text-income' : 'text-expense')} />
           </div>
         </div>

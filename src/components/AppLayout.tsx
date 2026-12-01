@@ -68,48 +68,48 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-[100dvh] overflow-hidden bg-background">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
-        <div className="flex items-center gap-3 p-6 border-b border-sidebar-border">
-          <img src="/icon-192.png" alt="CungaCash" className="w-9 h-9 rounded-xl" />
-          <span className="text-lg font-bold text-sidebar-primary-foreground tracking-tight">CungaCash</span>
+      <aside className="hidden lg:flex lg:flex-col lg:w-56 xl:w-60 bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
+        <div className="flex items-center gap-3 px-5 py-5 border-b border-sidebar-border">
+          <img src="/icon-192.png" alt="CungaCash" className="w-9 h-9 rounded-lg" />
+          <span className="text-lg font-bold text-sidebar-accent-foreground">CungaCash</span>
         </div>
 
-        <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-          <p className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">{t('nav.main')}</p>
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+          <p className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/80">{t('nav.main')}</p>
           {mainNav.map((item) => {
             const active = location.pathname === item.path;
             return (
-              <Link key={item.path} to={item.path}
+              <Link key={item.path} to={item.path} aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
-                  active ? 'bg-sidebar-accent text-sidebar-primary shadow-sm' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground'
+                  active ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground'
                 }`}>
                 <item.icon className="w-[18px] h-[18px]" />{item.label}
               </Link>
             );
           })}
 
-          <p className="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">{t('nav.manage')}</p>
+          <p className="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/80">{t('nav.manage')}</p>
           {moreNavWithAdmin.map((item) => {
             const active = location.pathname === item.path;
             return (
-              <Link key={item.path} to={item.path}
+              <Link key={item.path} to={item.path} aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
-                  active ? 'bg-sidebar-accent text-sidebar-primary shadow-sm' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground'
+                  active ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground'
                 }`}>
                 <item.icon className="w-[18px] h-[18px]" />{item.label}
               </Link>
             );
           })}
 
-          <p className="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">{(t as any)('nav.assistance', { defaultValue: 'Assistance' })}</p>
+          <p className="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/80">{(t as any)('nav.assistance', { defaultValue: 'Assistance' })}</p>
           {assistanceNav.map((item) => {
             const active = location.pathname === item.path;
             return (
-              <Link key={item.path} to={item.path}
+              <Link key={item.path} to={item.path} aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
-                  active ? 'bg-sidebar-accent text-sidebar-primary shadow-sm' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground'
+                  active ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground'
                 }`}>
-                <item.icon className="w-[18px] h-[18px] text-primary" />{item.label}
+                <item.icon className="w-[18px] h-[18px]" />{item.label}
               </Link>
             );
           })}
@@ -117,7 +117,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <div className="p-3 border-t border-sidebar-border space-y-1">
           <a href="https://rossets.rw" target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-3 px-3 py-2 rounded-lg text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/40 transition-colors">
+            className="flex items-center gap-3 px-3 py-2 rounded-lg text-xs text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent/40 transition-colors">
             <ExternalLink className="w-3.5 h-3.5" /><span>{t('common.developedBy')} <strong>rossets.rw</strong></span>
           </a>
         </div>
@@ -130,40 +130,40 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <aside className="fixed inset-y-0 left-0 z-50 w-72 bg-sidebar text-sidebar-foreground shadow-2xl lg:hidden">
             <div className="flex items-center justify-between p-5 border-b border-sidebar-border">
               <div className="flex items-center gap-3">
-                <img src="/icon-192.png" alt="CungaCash" className="w-8 h-8 rounded-xl" />
-                <span className="font-bold text-sidebar-primary-foreground">CungaCash</span>
+                <img src="/icon-192.png" alt="CungaCash" className="w-8 h-8 rounded-lg" />
+                <span className="font-bold text-sidebar-accent-foreground">CungaCash</span>
               </div>
-              <button onClick={() => setMobileOpen(false)} className="p-1 text-sidebar-foreground"><X className="w-5 h-5" /></button>
+              <Button variant="ghost" size="icon" onClick={() => setMobileOpen(false)} aria-label="Close navigation" className="text-sidebar-foreground"><X className="w-5 h-5" /></Button>
             </div>
             <nav className="p-3 space-y-0.5 overflow-y-auto max-h-[calc(100dvh-120px)]">
-              <p className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">{t('nav.manage')}</p>
+              <p className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/80">{t('nav.manage')}</p>
               {moreNavWithAdmin.map((item) => {
                 const active = location.pathname === item.path;
                 return (
                   <Link key={item.path} to={item.path} onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
-                      active ? 'bg-sidebar-accent text-sidebar-primary' : 'text-sidebar-foreground hover:bg-sidebar-accent/60'
+                      active ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground hover:bg-sidebar-accent/60'
                     }`}>
                     <item.icon className="w-5 h-5" />{item.label}
                   </Link>
                 );
               })}
-              <p className="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">{(t as any)('nav.assistance', { defaultValue: 'Assistance' })}</p>
+              <p className="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/80">{(t as any)('nav.assistance', { defaultValue: 'Assistance' })}</p>
               {assistanceNav.map((item) => {
                 const active = location.pathname === item.path;
                 return (
                   <Link key={item.path} to={item.path} onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
-                      active ? 'bg-sidebar-accent text-sidebar-primary' : 'text-sidebar-foreground hover:bg-sidebar-accent/60'
+                      active ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground hover:bg-sidebar-accent/60'
                     }`}>
-                    <item.icon className="w-5 h-5 text-primary" />{item.label}
+                    <item.icon className="w-5 h-5" />{item.label}
                   </Link>
                 );
               })}
             </nav>
             <div className="absolute bottom-0 left-0 right-0 p-3 border-t border-sidebar-border">
               <a href="https://rossets.rw" target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-3 px-3 py-2 rounded-lg text-xs text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors">
+                className="flex items-center gap-3 px-3 py-2 rounded-lg text-xs text-sidebar-foreground/80 hover:text-sidebar-foreground transition-colors">
                 <ExternalLink className="w-3.5 h-3.5" /><span>{t('common.developedBy')} <strong>rossets.rw</strong></span>
               </a>
             </div>
@@ -172,36 +172,37 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main content */}
-      <main className="flex-1 flex flex-col overflow-hidden">
+      <main className="min-w-0 flex-1 flex flex-col overflow-hidden">
         <OfflineIndicator />
         <InfoBanner />
-        <header className="sticky top-0 z-30 flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-3 bg-background/80 backdrop-blur-md border-b shrink-0">
-          <button className="lg:hidden p-1.5 rounded-lg hover:bg-muted transition-colors" onClick={() => setMobileOpen(true)}>
+        <header className="sticky top-0 z-30 flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-3.5 bg-background border-b border-border shrink-0">
+          <Button variant="ghost" size="icon" className="lg:hidden shrink-0" aria-label={t("nav.manage")} onClick={() => setMobileOpen(true)}>
             <Menu className="w-5 h-5" />
-          </button>
+          </Button>
           <h1 className="text-base sm:text-lg font-semibold truncate flex-1">{currentLabel}</h1>
-          <button
+          <Button
+            variant="ghost" size="icon"
             onClick={toggle}
             aria-label={theme === 'dark' ? t('common.lightMode') : t('common.darkMode')}
             title={theme === 'dark' ? t('common.lightMode') : t('common.darkMode')}
-            className="p-1.5 rounded-full hover:bg-muted transition-colors text-muted-foreground"
+            className="shrink-0 text-muted-foreground"
           >
             {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
+          </Button>
           <LanguageSwitcher />
           <AlertsBell />
           <Link to="/profile" className="p-1.5 rounded-full hover:bg-muted transition-colors" aria-label="Profile">
             <UserCircle2 className="w-6 h-6 text-muted-foreground" />
           </Link>
         </header>
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 animate-fade-in">{children}</div>
+        <div className="platform-content flex-1 min-w-0 overflow-y-auto p-4 sm:p-5 xl:p-6 animate-fade-in"><div className="mx-auto w-full max-w-[1600px]">{children}</div></div>
 
         {/* Mobile bottom nav */}
-        <nav className="lg:hidden flex border-t bg-background/95 backdrop-blur-md shrink-0 safe-bottom shadow-[0_-1px_3px_rgba(0,0,0,0.05)]">
+        <nav className="lg:hidden flex border-t bg-card shrink-0 safe-bottom">
           {mainNav.map((item) => {
             const active = location.pathname === item.path;
             return (
-              <Link key={item.path} to={item.path}
+              <Link key={item.path} to={item.path} aria-current={active ? "page" : undefined}
                 className={`flex-1 flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-medium transition-colors ${
                   active ? 'text-primary' : 'text-muted-foreground'
                 }`}>

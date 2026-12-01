@@ -20,7 +20,7 @@ interface FilteredTx {
 }
 
 const fmt = (n: number) => new Intl.NumberFormat('en-US').format(Math.round(n)) + ' RWF';
-const COLORS = ['#0d9668', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+const COLORS = Array.from({ length: 8 }, (_, i) => `hsl(var(--chart-${i + 1}))`);
 
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => {
@@ -141,9 +141,9 @@ export default function AdminAnalytics() {
 
         {/* Totals strip */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <Stat icon={TrendingUp} label="Income" value={fmt(totals.income)} color="text-emerald-600" />
-          <Stat icon={TrendingDown} label="Expense" value={fmt(totals.expense)} color="text-rose-600" />
-          <Stat icon={Wallet} label="Net" value={fmt(totals.net)} color={totals.net >= 0 ? 'text-emerald-600' : 'text-rose-600'} />
+          <Stat icon={TrendingUp} label="Income" value={fmt(totals.income)} color="text-income" />
+          <Stat icon={TrendingDown} label="Expense" value={fmt(totals.expense)} color="text-expense" />
+          <Stat icon={Wallet} label="Net" value={fmt(totals.net)} color={totals.net >= 0 ? 'text-income' : 'text-expense'} />
           <Stat icon={Filter} label="Records" value={String(totals.count)} color="text-foreground" />
         </div>
 
@@ -158,8 +158,8 @@ export default function AdminAnalytics() {
                 <YAxis tick={{ fontSize: 10 }} />
                 <Tooltip formatter={(v: number) => fmt(v)} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Line type="monotone" dataKey="income" stroke="#0d9668" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="expense" stroke="#ef4444" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="income" stroke="hsl(var(--income))" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="expense" stroke="hsl(var(--expense))" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -261,12 +261,12 @@ function DrillDownTable({ rows }: { rows: FilteredTx[] }) {
                 <td className="p-2 whitespace-nowrap">{r.transaction_date}</td>
                 <td className="p-2">
                   <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-                    r.type === 'INCOME' ? 'bg-emerald-500/15 text-emerald-700' : 'bg-rose-500/15 text-rose-700'
+                    r.type === 'INCOME' ? 'bg-income/10 text-income' : 'bg-expense/10 text-expense'
                   }`}>{r.type}</span>
                 </td>
                 <td className="p-2">{r.category}</td>
                 <td className={`p-2 text-right tabular-nums font-medium ${
-                  r.type === 'INCOME' ? 'text-emerald-600' : 'text-rose-600'
+                  r.type === 'INCOME' ? 'text-income' : 'text-expense'
                 }`}>{fmt(Number(r.total_amount))}</td>
                 <td className="p-2 text-xs text-muted-foreground hidden md:table-cell font-mono">
                   {r.user_id.slice(0, 8)}…
