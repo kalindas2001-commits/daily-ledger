@@ -4,6 +4,23 @@ import { restoreSmsCursor, syncCarrierMessages } from './sync';
 const initial = { after: Date.parse('2026-11-04T00:00:00Z'), afterId: '0' };
 const sms = (id: string) => ({ id, sender: 'MTN MoMo', body: `You received RWF 5000 from Charles. Ref: TX${id}0000. 2026-11-04 06:10.`, receivedAt: initial.after + Number(id) * 1000 });
 describe('Carrier SMS synchronization', () => {
+  it('does not rewind the checkpoint when a reader returns an older page cursor', async () => {
+    const checkpoint = vi.fn();
+    await syncCarrierMessages({ cursor: initial, read: async () => ({ messages: [sms('1')], cursor: initial, hasMore: false }), save: vi.fn(), checkpoint });
+    expect(checkpoint.mock.calls.at(-1)?.[0]).toEqual({ after: sms('1').receivedAt, afterId: '1' });
+  });
+  it('keeps same-time message IDs ordered numerically without losing large IDs', async () => {
+    const checkpoint = vi.fn();
+    const cursor = { after: initial.after, afterId: '90071992547409930' };
+    await syncCarrierMessages({ cursor, read: async () => ({ messages: [], cursor: { ...cursor, afterId: '90071992547409929' }, hasMore: false }), save: vi.fn(), checkpoint });
+    expect(checkpoint).toHaveBeenLastCalledWith(cursor);
+  });
+  it('does not recreate a checkpoint after sign-out during an upload', async () => {
+    let active = true;
+    const checkpoint = vi.fn();
+    await expect(syncCarrierMessages({ cursor: initial, read: async () => ({ messages: [sms('1')], cursor: initial, hasMore: false }), save: async () => { active = false; }, checkpoint, active: () => active })).rejects.toThrow('stopped');
+    expect(checkpoint).not.toHaveBeenCalled();
+  });
   it('restores a seven-day lookback when storage is damaged', () => {
     expect(restoreSmsCursor('{broken', initial.after)).toEqual({ after: initial.after - 7 * 86400000, afterId: '0' });
   });

@@ -1,5 +1,10 @@
 export const captureTranslations = {
   en: {
+    summary_income: 'Detected income', summary_expenses: 'Detected expenses', summary_exceptions: 'Special or incomplete records',
+    statementCheck: 'Statement balance check', balance_balanced: 'Source balances reconcile. Payments still need verification.', balance_discrepancy: 'Balances do not reconcile. Check the original statement before posting.', balance_incomplete: 'Not enough supported data for a complete balance check.',
+    opening: 'Opening balance', closing: 'Closing balance', expectedClosing: 'Expected closing', difference: 'Difference', row: 'Row',
+    smsWebOnly: 'Carrier SMS access requires the CungaCash Android app. On this device, use selected messages in Import.', smsDenied: 'Message access was refused. Enable SMS permission for CungaCash in Android settings.', smsChooseDestination: 'Select a destination account to start checking payment messages.', smsWaiting: 'Waiting for permission and destination account.',
+    smsQueued: 'Payment messages saved to your review inbox.', smsLast: 'Last check', sms_checked: 'Checked', sms_queued: 'To review', sms_adverts: 'Adverts skipped', sms_unrelated: 'Not payments', sms_duplicates: 'Possible duplicates',
     smsTitle: 'Phone payment messages', smsIntro: 'Carrier SMS · MTN MoMo, Airtel Money and banks', smsDestination: 'Destination account',
     smsPrivacy: 'Allow access to carrier payment SMS on this phone and privately save payment evidence for review? Other conversations stay on your phone.',
     smsBackground: 'Background collection enabled · uploads resume in Money Capture. Android may delay delivery. Payments still require review.',
@@ -33,6 +38,11 @@ export const captureTranslations = {
     importTime: 'Imported', parser: 'Parser version', source: 'Source', transaction: 'View transaction',
   },
   fr: {
+    summary_income: 'Revenus détectés', summary_expenses: 'Dépenses détectées', summary_exceptions: 'Écritures particulières ou incomplètes',
+    statementCheck: 'Contrôle des soldes', balance_balanced: 'Les soldes concordent. Les paiements restent à vérifier.', balance_discrepancy: 'Les soldes ne concordent pas. Vérifiez le relevé original avant de comptabiliser.', balance_incomplete: 'Données insuffisantes pour un contrôle complet des soldes.',
+    opening: 'Solde initial', closing: 'Solde final', expectedClosing: 'Solde final attendu', difference: 'Écart', row: 'Ligne',
+    smsWebOnly: 'L’accès aux SMS nécessite l’application Android CungaCash. Sur cet appareil, importez des messages sélectionnés.', smsDenied: 'Accès refusé. Activez l’autorisation SMS dans les paramètres Android.', smsChooseDestination: 'Sélectionnez un compte de destination pour vérifier les paiements.', smsWaiting: 'En attente de l’autorisation et du compte de destination.',
+    smsQueued: 'Messages enregistrés pour vérification.', smsLast: 'Dernier contrôle', sms_checked: 'Vérifiés', sms_queued: 'À vérifier', sms_adverts: 'Publicités ignorées', sms_unrelated: 'Hors paiements', sms_duplicates: 'Doublons possibles',
     smsTitle: 'Messages de paiement du téléphone', smsIntro: 'SMS opérateur · MTN MoMo, Airtel Money et banques', smsDestination: 'Compte de destination',
     smsPrivacy: 'Autoriser l’accès aux SMS de paiement de ce téléphone et conserver les preuves en privé pour vérification ? Les autres conversations restent sur votre téléphone.',
     smsBackground: 'Collecte en arrière-plan activée · envoi à la réouverture de la capture. Android peut retarder la réception. Les paiements restent à vérifier.',
@@ -66,6 +76,11 @@ export const captureTranslations = {
     importTime: 'Importée', parser: 'Version du lecteur', source: 'Source', transaction: 'Voir la transaction',
   },
   rw: {
+    summary_income: 'Amafaranga yinjiye yabonetse', summary_expenses: 'Amafaranga yasohotse yabonetse', summary_exceptions: 'Inyandiko zidasanzwe cyangwa zituzuye',
+    statementCheck: 'Kugenzura amafaranga kuri konti', balance_balanced: 'Amafaranga kuri konti arahuye. Ubwishyu buracyakeneye kugenzurwa.', balance_discrepancy: 'Amafaranga kuri konti ntahuye. Genzura inyandiko y’umwimerere mbere yo kwandika.', balance_incomplete: 'Amakuru ntahagije kugira ngo amafaranga yose agenzurwe.',
+    opening: 'Amafaranga abanza', closing: 'Amafaranga asoza', expectedClosing: 'Amafaranga yitezwe', difference: 'Ikinyuranyo', row: 'Umurongo',
+    smsWebOnly: 'Gusoma SMS bisaba porogaramu ya Android ya CungaCash. Kuri iki gikoresho, injiza ubutumwa bwatoranyijwe.', smsDenied: 'Uburenganzira bwaranzwe. Emera SMS mu igenamiterere rya Android.', smsChooseDestination: 'Hitamo konti izakira inyandiko kugira ngo ugenzure ubutumwa.', smsWaiting: 'Hategerejwe uburenganzira na konti izakira inyandiko.',
+    smsQueued: 'Ubutumwa bwabitswe kugira ngo bugenzurwe.', smsLast: 'Igenzura riheruka', sms_checked: 'Bwagenzuwe', sms_queued: 'Bwo kugenzura', sms_adverts: 'Amatangazo yasimbutswe', sms_unrelated: 'Si ubwishyu', sms_duplicates: 'Bushobora gusubiramo',
     smsTitle: 'Ubutumwa bw’ubwishyu kuri telefoni', smsIntro: 'SMS za telefoni · MTN MoMo, Airtel Money na banki', smsDestination: 'Konti izakira inyandiko',
     smsPrivacy: 'Uremera gusoma SMS z’ubwishyu kuri iyi telefoni no kubika ibimenyetso mu ibanga kugira ngo ubigenzure? Ubundi butumwa buguma kuri telefoni.',
     smsBackground: 'Gukusanya ubutumwa byaratangiye · bwoherezwa wongeye gufungura Money Capture. Android ishobora gutinza ubutumwa. Ubwishyu buracyakeneye kugenzurwa.',

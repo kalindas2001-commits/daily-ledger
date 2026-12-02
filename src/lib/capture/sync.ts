@@ -5,6 +5,11 @@ import type { CaptureRecord } from './parser';
 const cursorSchema = z.object({ after: z.number().int().positive(), afterId: z.string().regex(/^\d+$/) });
 export type SmsCursor = { after: number; afterId: string };
 export type SmsPage = { messages: PhoneSms[]; cursor: SmsCursor; hasMore: boolean };
+function laterCursor(current: SmsCursor, next: SmsCursor): SmsCursor {
+  if (next.after > current.after) return next;
+  if (next.after === current.after && BigInt(next.afterId) > BigInt(current.afterId)) return next;
+  return current;
+}
 export function restoreSmsCursor(raw: string | null, now = Date.now()): SmsCursor {
   try {
     const parsed = cursorSchema.safeParse(JSON.parse(raw ?? 'null'));
@@ -45,12 +50,14 @@ export async function syncCarrierMessages(options: {
         seen.push(record);
         stats.queued++;
       }
-      cursor = { after: sms.receivedAt, afterId: sms.id };
+      if (options.active && !options.active()) throw new Error('Phone message syncing was stopped.');
+      cursor = laterCursor(cursor, { after: sms.receivedAt, afterId: sms.id });
       options.checkpoint(cursor);
       stats.processed.push(sms);
     }
     // The native cursor also covers unrelated rows filtered locally. Only advance after all returned evidence is saved.
-    cursor = result.cursor;
+    if (options.active && !options.active()) throw new Error('Phone message syncing was stopped.');
+    cursor = laterCursor(cursor, result.cursor);
     options.checkpoint(cursor);
     stats.hasMore = result.hasMore;
     if (!result.hasMore) break;
