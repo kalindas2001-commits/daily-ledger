@@ -1,4 +1,6 @@
 # Current work
+- [x] Apply shared mobile spacing and self-contained fonts; browser font loading verified at 320, 390, 768 and 948px without page overflow.
+- [ ] Verify updated spacing on signed-in screens and a physical Android device — requires an app session and device.
 - [ ] Apply reference-based shared light/dark interface, Lufga lettering and Outfit numbers throughout the platform without changing records.
 - [ ] Verify typography, theme switching and responsive presentation.
 - [ ] Correct Smart Insights dividers inside cards and verify responsive spacing and contrast.

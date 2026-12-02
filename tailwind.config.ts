@@ -16,6 +16,7 @@ export default {
       fontFamily: {
         sans: ['Outfit Symbols', 'Lufga', 'Outfit', 'sans-serif'],
         numeric: ['Outfit', 'sans-serif'],
+        mono: ['Outfit Symbols', 'Lufga', 'Outfit', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",

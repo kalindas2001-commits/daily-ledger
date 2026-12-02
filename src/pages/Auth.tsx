@@ -105,9 +105,9 @@ export default function Auth() {
         <CardContent>
           <Tabs defaultValue="signin">
             <TabsList className="grid w-full grid-cols-3 mb-4 h-auto">
-              <TabsTrigger value="signin" className="text-xs px-2 py-2">Sign In</TabsTrigger>
-              <TabsTrigger value="business" className="text-xs px-2 py-2">Create Business</TabsTrigger>
-              <TabsTrigger value="join" className="text-xs px-2 py-2">Join with Code</TabsTrigger>
+              <TabsTrigger value="signin" className="min-w-0 min-h-11 whitespace-normal text-xs leading-4 px-1 py-2">Sign In</TabsTrigger>
+              <TabsTrigger value="business" className="min-w-0 min-h-11 whitespace-normal text-xs leading-4 px-1 py-2">Create Business</TabsTrigger>
+              <TabsTrigger value="join" className="min-w-0 min-h-11 whitespace-normal text-xs leading-4 px-1 py-2">Join with Code</TabsTrigger>
             </TabsList>
 
             <TabsContent value="signin">

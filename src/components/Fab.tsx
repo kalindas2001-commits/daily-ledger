@@ -25,7 +25,7 @@ export default function Fab() {
       {open && (
         <div className="fixed inset-0 z-40 bg-foreground/20 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
       )}
-      <div className="fixed z-50 right-4 bottom-[76px] lg:bottom-6 flex flex-col items-end gap-2">
+      <div className="fixed z-50 right-4 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-6 flex flex-col items-end gap-2">
         {open && actions.map((a, i) => (
           <button
             key={a.path}

@@ -97,6 +97,30 @@
     font-variant-numeric: tabular-nums;
   }
 
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  .platform-header { padding-top: max(0.75rem, env(safe-area-inset-top, 0px)); }
+  .platform-content {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    scroll-padding-block: 1rem;
+  }
+  .mobile-drawer {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .platform-dialog { max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+  @media (min-width: 640px) {
+    .platform-content {
+      padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
+      padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
+    }
+  }
+  @media (min-width: 1280px) { .platform-content { padding-inline: 1.5rem; } }
+  @media (max-width: 639px) {
+    input, textarea, select { font-size: 1rem; }
+    .platform-header h1 { min-width: 4rem; }
+  }
+
   :root { --chart-1: var(--income); --chart-2: var(--accent); --chart-3: 195 75% 55%; --chart-4: 170 55% 45%; --chart-5: var(--expense); --chart-6: 80 55% 45%; --chart-7: 325 65% 60%; --chart-8: 30 80% 55%; --shadow-panel: 0 2px 8px hsl(var(--foreground) / 0.035); }
   input, textarea, select, button { font-family: inherit; }
   h1, h2, h3, h4, h5, h6, [class*='tracking-'] { letter-spacing: 0 !important; }
