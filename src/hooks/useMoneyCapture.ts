@@ -43,15 +43,33 @@ export function useMoneyCapture(status: string) {
     }, onSuccess: invalidate,
   });
   const register = useMutation({
-    mutationFn: async ({ kind, name, text, records, accountId }: { kind: CaptureKind; name: string; text: string; records: CaptureRecord[]; accountId: string }) => {
+    mutationFn: async ({ kind, name, text, records, accountId }: { kind: CaptureKind; name: string; text: string; records: CaptureRecord[]; accountId?: string }) => {
       const { data, error } = await supabase.rpc('capture_register_import', {
-        _kind: kind, _file_name: name, _raw_text: text, _account_id: accountId,
+        _kind: kind, _file_name: name, _raw_text: text, _account_id: accountId || null,
         _records: JSON.parse(JSON.stringify(records)) as Json, _parser_version: PARSER_VERSION,
       });
       if (error) throw error;
       return data;
     }, onSuccess: invalidate,
   });
+  const loadPhoneRecords = async (): Promise<CaptureRecord[]> => {
+    if (!user) throw new Error('Sign in to continue');
+    const records: CaptureRecord[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await supabase.from('capture_candidates').select('*').eq('user_id', user.id)
+        .eq('field_confidence->>source', 'unverified_sms').order('id').range(offset, offset + 499);
+      if (error) throw error;
+      for (const candidate of data) {
+        const metadata = candidate.field_confidence;
+        const field_confidence: Record<string, string> = {};
+        if (metadata && typeof metadata === 'object' && !Array.isArray(metadata)) {
+          for (const [key, value] of Object.entries(metadata)) if (typeof value === 'string') field_confidence[key] = value;
+        }
+        records.push({ ...candidate, field_confidence, findings: [] });
+      }
+      if (data.length < 500) return records;
+    }
+  };
   const resolve = useMutation({
     mutationFn: async ({ candidate, action, fields, matchId, separate }: { candidate: CaptureCandidate; action: 'post' | 'match' | 'reject' | 'defer'; fields: Partial<CaptureFields> & { reason?: string }; matchId?: string; separate?: boolean }) => {
       const { data, error } = await supabase.rpc('capture_resolve', {
@@ -65,7 +83,7 @@ export function useMoneyCapture(status: string) {
       await Promise.all(['capture', 'transactions', 'accounts', 'daily_summaries'].map(key => qc.invalidateQueries({ queryKey: [key] })));
     },
   });
-  return { sources, inbox, consent, register, resolve };
+  return { sources, inbox, consent, register, resolve, loadPhoneRecords };
 }
 
 export function useCaptureEvidence(candidate: CaptureCandidate) {

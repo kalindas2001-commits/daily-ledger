@@ -8,3 +8,4 @@
 - Keep platform presentation in shared semantic CSS tokens and UI primitives; a Unicode-scoped font face assigns digits/symbols independently of letters without rewriting rendered data.
 - Embed compressed font faces in shared CSS so bundled native WebViews use the same typography without depending on Lovable-only asset routes.
 - Render capture totals and statement reconciliation from the same parsed preview evidence; summaries never imply verified payments or write ledger records.
+- Carrier SMS bulk imports are independent of ledger accounts, use owner-scoped resumable cursors and evidence identity checks, and leave account selection to posting review so inbox history cannot silently alter balances.

@@ -70,7 +70,7 @@ public class PhoneMessagesPlugin extends Plugin {
     Long afterValue = call.getLong("after");
     String afterId = call.getString("afterId", "0");
     Integer requestedLimit = call.getInt("limit", 100);
-    if (afterValue == null || afterValue <= 0 || !afterId.matches("\\d+") || requestedLimit == null || requestedLimit < 1 || requestedLimit > 100) {
+    if (afterValue == null || afterValue < 0 || !afterId.matches("\\d+") || requestedLimit == null || requestedLimit < 1 || requestedLimit > 100) {
       call.reject("Invalid SMS cursor"); return;
     }
     final long after = afterValue;
