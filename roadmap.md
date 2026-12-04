@@ -1,5 +1,5 @@
 # Current work
-- [ ] Finish visible capture payment summaries and statement reconciliation results; harden SMS checkpoints and permission status.
+- [x] Finish visible capture payment summaries and statement reconciliation results; harden SMS checkpoints and permission status — 64 capture tests pass; sample summary verified at 390px and 948px.
 - [x] Apply shared mobile spacing and self-contained fonts; browser font loading verified at 320, 390, 768 and 948px without page overflow.
 - [ ] Verify updated spacing on signed-in screens and a physical Android device — requires an app session and device.
 - [ ] Apply reference-based shared light/dark interface, Lufga lettering and Outfit numbers throughout the platform without changing records.
