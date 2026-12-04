@@ -7,3 +7,4 @@
 - Native SMS delivery collection stores owner-scoped evidence in app-private storage without auth tokens; authenticated foreground reconciliation controls upload, and sign-out or revocation stops collection and clears queued evidence.
 - Keep platform presentation in shared semantic CSS tokens and UI primitives; a Unicode-scoped font face assigns digits/symbols independently of letters without rewriting rendered data.
 - Embed compressed font faces in shared CSS so bundled native WebViews use the same typography without depending on Lovable-only asset routes.
+- Render capture totals and statement reconciliation from the same parsed preview evidence; summaries never imply verified payments or write ledger records.

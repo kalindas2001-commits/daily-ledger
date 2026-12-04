@@ -42,6 +42,9 @@ export default function PhoneSmsSync({ accounts }: { accounts: Account[] }) {
     setAccountId(localStorage.getItem(`${storeKey}_account`) ?? '');
     setEnabled(localStorage.getItem(`${storeKey}_enabled`) === 'true');
     setStats(empty);
+    setCollectionReady(false);
+    setPendingCount(0);
+    setError('');
   }, [storeKey]);
 
   useEffect(() => {
@@ -83,7 +86,7 @@ export default function PhoneSmsSync({ accounts }: { accounts: Account[] }) {
       setStats(prev => ({ checked: prev.checked + next.checked, adverts: prev.adverts + next.adverts, unrelated: prev.unrelated + next.unrelated, queued: prev.queued + next.queued, duplicates: prev.duplicates + next.duplicates, lastRun: new Date().toISOString() }));
       if (next.queued) toast.success(d('smsQueued', `${next.queued} payment message(s) added to your review inbox.`));
     } catch (e) {
-      setError(e instanceof Error ? e.message : d('error', 'Could not complete this action.'));
+      if (active.current) setError(e instanceof Error ? e.message : d('error', 'Could not complete this action.'));
     } finally { busy.current = false; setRunning(false); }
   }, [ready, user, storeKey, accountId, registerMessage]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -129,7 +132,9 @@ export default function PhoneSmsSync({ accounts }: { accounts: Account[] }) {
         </div>
       </div>
       <p className="text-sm text-foreground">{d('smsPrivacy', 'Allow access to carrier payment SMS on this phone and privately save payment evidence for review? Other conversations stay on your phone.')}</p>
-      {enabled && <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-sm">{d('smsBackground', 'Background collection enabled · uploads resume in Money Capture. Android may delay delivery. Payments still require review.')}{pendingCount > 0 && ` (${pendingCount})`}</p><Button variant="outline" className="min-h-11" onClick={stop}>{d('smsStop', 'Stop message access')}</Button></div>}
+      {sources.isError && <div role="alert" className="space-y-2"><p className="text-sm text-destructive">{d('permissionsError', 'Source permissions could not be loaded.')}</p><Button variant="outline" onClick={() => sources.refetch()}>{d('retry', 'Retry')}</Button></div>}
+      {enabled && <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-sm">{ready ? d('smsBackground', 'Background collection enabled · uploads resume in Money Capture. Android may delay delivery. Payments still require review.') : d('smsWaiting', 'Waiting for permission and destination account.')}{pendingCount > 0 && ` (${pendingCount})`}</p><Button variant="outline" className="min-h-11" onClick={stop}>{d('smsStop', 'Stop message access')}</Button></div>}
+      {enabled && !accounts.some(a => a.id === accountId) && <p className="text-sm text-muted-foreground">{d('smsChooseDestination', 'Select a destination account to start checking payment messages.')}</p>}
       {permission === 'denied' && <p role="alert" className="text-sm text-destructive">{d('smsDenied', 'Message access was refused. Enable SMS permission for CungaCash in Android settings.')}</p>}
       {ready && <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">{([['checked', 'Checked'], ['queued', 'To review'], ['adverts', 'Adverts skipped'], ['unrelated', 'Not payments'], ['duplicates', 'Possible duplicates']] as const).map(([k, label]) => <div key={k} className="rounded-md bg-muted p-2"><dt className="text-xs text-muted-foreground">{d(`sms_${k}`, label)}</dt><dd className="font-semibold tabular-nums">{stats[k]}</dd></div>)}</dl>}
       {stats.lastRun && <p className="flex items-center gap-2 text-xs text-muted-foreground"><MessageSquareText className="size-3" />{d('smsLast', 'Last check')}: {new Date(stats.lastRun).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}

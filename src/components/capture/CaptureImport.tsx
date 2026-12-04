@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useMoneyCapture, type CaptureKind } from '@/hooks/useMoneyCapture';
 import type { Account } from '@/hooks/useAccounts';
 import { parseText, type CaptureRecord } from '@/lib/capture/parser';
-import type { CaptureProgress } from '@/lib/capture/readers';
+import type { CaptureProgress, CaptureReadResult } from '@/lib/capture/readers';
+import CaptureSummary from './CaptureSummary';
 
 export default function CaptureImport({ accounts, onImported }: { accounts: Account[]; onImported: () => void }) {
   const { t } = useTranslation();
@@ -22,7 +23,7 @@ export default function CaptureImport({ accounts, onImported }: { accounts: Acco
   const [accountId, setAccountId] = useState('');
   const [text, setText] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<{ text: string; records: CaptureRecord[] } | null>(null);
+  const [preview, setPreview] = useState<CaptureReadResult | null>(null);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<CaptureProgress | null>(null);
@@ -45,7 +46,7 @@ export default function CaptureImport({ accounts, onImported }: { accounts: Acco
     if (!enabled || !accountValid || busy) return;
     setProcessing(true); setError(''); setPreview(null); setProgress({stage:'reading'});
     try {
-      let result: { text: string; records: CaptureRecord[] };
+      let result: CaptureReadResult;
       if (kind === 'sms') {
         if (new TextEncoder().encode(text).length > 1_000_000) throw new Error(tr('importLimit'));
         result = { text, records: parseText(text) };
@@ -89,6 +90,6 @@ export default function CaptureImport({ accounts, onImported }: { accounts: Acco
     {error && <p role="alert" className="text-sm text-destructive break-words">{error}</p>}
     {processing && progress && <div role="status" aria-live="polite" className="space-y-2 max-w-lg"><p className="text-sm text-muted-foreground">{tr(progress.stage==='ocr'?'readingReceipt':'readingFile')}{progress.page ? ` · ${progress.page} / ${progress.pages}` : ''}{progress.percent!==undefined ? ` · ${progress.percent}%` : ''}</p>{progress.percent!==undefined && <Progress value={progress.percent} className="h-2" />}</div>}
     <Button className="min-h-11" disabled={busy || !enabled || !accountValid || (kind === 'sms' ? !text.trim() : !file)} onClick={prepare}>{processing ? <Loader2 className="animate-spin" /> : <Upload />}{processing ? tr('importing') : tr('reviewImport')}</Button>
-    {preview && <section className="border-t pt-5 space-y-4"><div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-semibold">{tr('preview')} ({preview.records.length})</h3><p className="text-sm text-muted-foreground">{tr('noPost')}</p></div><ul className="max-h-80 overflow-auto divide-y rounded-md border">{preview.records.map((record, index) => <li key={index} className="p-4 space-y-2"><div className="flex flex-wrap justify-between gap-2 text-sm"><span className="font-medium">{record.provider} · {record.direction ? tr(record.direction) : tr('unknown')}</span><span className="font-semibold tabular-nums">{record.amount_minor?.toLocaleString() ?? '—'} {record.currency}</span></div><p className="text-xs text-muted-foreground break-words">{record.occurred_on ?? tr('unknown')} · {record.reference ?? tr('unknown')}</p><p className="text-sm break-words line-clamp-2">{record.description}</p><span className="text-xs text-muted-foreground">{tr('needs_review')}</span></li>)}</ul><Button className="min-h-11 h-auto whitespace-normal" onClick={save} disabled={busy || !enabled || !accountValid}>{register.isPending ? <Loader2 className="animate-spin" /> : <ShieldCheck />}{register.isPending ? tr('importing') : tr('register')}</Button></section>}
+    {preview && <section className="border-t pt-5 space-y-4"><div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-semibold">{tr('preview')} ({preview.records.length})</h3><p className="text-sm text-muted-foreground">{tr('noPost')}</p></div><CaptureSummary records={preview.records} checks={preview.statementChecks} /><ul className="max-h-80 overflow-auto divide-y rounded-md border">{preview.records.map((record, index) => <li key={index} className="p-4 space-y-2"><div className="flex flex-wrap justify-between gap-2 text-sm"><span className="font-medium">{record.provider} · {record.direction ? tr(record.direction) : tr('unknown')}</span><span className="font-semibold tabular-nums">{record.amount_minor?.toLocaleString() ?? '—'} {record.currency}</span></div><p className="text-xs text-muted-foreground break-words">{record.occurred_on ?? tr('unknown')} · {record.occurred_time ?? tr('unknown')} · {record.reference ?? tr('unknown')}</p><p className="text-sm break-words line-clamp-2">{record.description}</p>{record.findings.length > 0 && <ul className="space-y-1 border-l-2 border-primary pl-3 text-xs text-muted-foreground">{record.findings.map((finding, i) => <li key={i} className="break-words">{finding}</li>)}</ul>}<span className="text-xs text-muted-foreground">{tr('needs_review')}</span></li>)}</ul><Button className="min-h-11 h-auto whitespace-normal" onClick={save} disabled={busy || !enabled || !accountValid}>{register.isPending ? <Loader2 className="animate-spin" /> : <ShieldCheck />}{register.isPending ? tr('importing') : tr('register')}</Button></section>}
   </div>;
 }
