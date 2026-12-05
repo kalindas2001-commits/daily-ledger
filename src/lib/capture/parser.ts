@@ -1,4 +1,4 @@
-export const PARSER_VERSION = 'rw-capture/1.1.0';
+export const PARSER_VERSION = 'rw-capture/1.2.0';
 export interface CaptureRecord {
   amount_minor: number | null; currency: string; direction: string | null; treatment: string;
   occurred_on: string | null; occurred_time: string | null; provider: string; reference: string | null;
@@ -19,11 +19,11 @@ export function normalizeDate(value: string): string | null {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === date ? date : null;
 }
 export function parseMessage(text: string): CaptureRecord {
-  const provider = /airtel/i.test(text) ? 'Airtel Money' : /\bmtn\b|\bmomo\b|mobile money/i.test(text) ? 'MTN MoMo' : 'Unknown';
+  const provider = /airtel/i.test(text) ? 'Airtel Money' : /\bmtn\b|\bmomo\b|mobile money/i.test(text) ? 'MTN MoMo' : /\bbank\b|\bBK\b|\bEquity\b|\bI&M\b/i.test(text) ? 'Bank' : 'Unknown';
   const failed = /\bfailed\b|unsuccessful|declined|pending/i.test(text);
-  const balanceOnly = /balance/i.test(text) && !/received|sent|paid|payment|withdraw|deposit/i.test(text);
-  const treatment = failed ? 'failed' : balanceOnly ? 'balance' : /revers|refund/i.test(text) ? 'reversal' : /\bloan\b|repay/i.test(text) ? 'loan' : /withdraw/i.test(text) ? 'withdrawal' : /transfer/i.test(text) ? 'transfer' : /invoice/i.test(text) && !/paid/i.test(text) ? 'invoice' : /\bfee\b/i.test(text) && !/received|sent|paid|payment|withdraw/i.test(text) ? 'fee' : /received|sent|paid|payment|purchase|deposit/i.test(text) ? 'payment' : 'unknown';
-  const direction = balanceOnly || failed ? null : /received|credited|deposit/i.test(text) ? 'INCOME' : /sent|paid|payment|debited|purchase|withdraw/i.test(text) ? 'EXPENSE' : null;
+  const balanceOnly = /balance/i.test(text) && !/received|sent|paid|payment|withdraw|deposit|credited|debited|wakiriye|wohereje|wishyuye/i.test(text);
+  const treatment = failed ? 'failed' : balanceOnly ? 'balance' : /revers|refund/i.test(text) ? 'reversal' : /\bloan\b|repay/i.test(text) ? 'loan' : /withdraw/i.test(text) ? 'withdrawal' : /transfer/i.test(text) ? 'transfer' : /invoice/i.test(text) && !/paid/i.test(text) ? 'invoice' : /\bfee\b/i.test(text) && !/received|sent|paid|payment|withdraw/i.test(text) ? 'fee' : /received|sent|paid|payment|purchase|deposit|credited|debited|wakiriye|wohereje|wishyuye/i.test(text) ? 'payment' : 'unknown';
+  const direction = balanceOnly || failed ? null : /received|credited|deposit|wakiriye/i.test(text) ? 'INCOME' : /sent|paid|payment|debited|purchase|withdraw|wohereje|wishyuye/i.test(text) ? 'EXPENSE' : null;
   // Anchor the event amount before any balance/fee so a balance can never become income.
   const event = text.split(/\bbalance\b|\bfee\b|\bcharges\b/i)[0];
   const amountMatch = event.match(/(?:RWF|FRW)\s*([\d,]+(?:\.\d{1,2})?)/i) ?? event.match(/([\d,]+(?:\.\d{1,2})?)\s*(?:RWF|FRW)/i);
@@ -43,7 +43,12 @@ export function parseMessage(text: string): CaptureRecord {
   return { amount_minor: amount, currency: /\bUSD\b|\bEUR\b/i.test(text) ? (text.match(/\b(USD|EUR)\b/i)?.[1].toUpperCase() ?? 'RWF') : 'RWF', direction, treatment, occurred_on: date, occurred_time: time ? `${time[1]}:${time[2]}:${time[3] ?? '00'}` : null, provider, reference, description: event.trim().slice(0, 1000), category: '', evidence_excerpt: text.slice(0,4000), findings, field_confidence: { amount: amount ? 'extracted' : 'missing', date: date ? 'extracted' : 'missing', direction: direction ? 'suggested' : 'missing', source: 'unverified' } };
 }
 export function parseText(text: string): CaptureRecord[] {
-  return text.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).map(parseMessage);
+  return text.split(/\n\s*\n|\n(?=(?:MTN\b|Airtel\b|You (?:have )?(?:received|sent|paid)\b|Account (?:has been |was )?(?:credited|debited)\b))/i)
+    .map(s => s.trim()).filter(s => s && !isPromotionalOnly(s)).map(parseMessage);
+}
+export function isPromotionalOnly(text: string): boolean {
+  return /\b(promotion|promo|offer|win|jackpot|lottery|discount|subscribe|bonus|cashback|advert)\b|igabanyirizwa|gutsindira/i.test(text)
+    && !/\b(you (?:have )?(?:received|sent|paid)|successfully (?:sent|paid|received)|payment (?:of .*? )?(?:completed|successful)|account (?:has been |was )?(?:credited|debited))\b|wakiriye|wohereje|wishyuye/i.test(text);
 }
 export function parseStatementRows(rows: Record<string, unknown>[]): CaptureRecord[] {
   return rows.filter(row => Object.values(row).some(v => v !== '' && v != null)).map(row => {

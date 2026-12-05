@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseMessage, type CaptureRecord } from './parser';
+import { isPromotionalOnly, parseMessage, type CaptureRecord } from './parser';
 
 export const SMS_SYNC_INTERVAL_MS = 60_000;
 export const smsSchema = z.object({
@@ -13,7 +13,7 @@ export function analyzeSms(input: PhoneSms): SmsAnalysis {
   const sms = smsSchema.parse(input);
   const advert = /\b(promotion|promo|offer|win|jackpot|lottery|discount|subscribe|bonus|cashback|advert)\b|igabanyirizwa|gutsindira/i.test(sms.body);
   const completed = /\b(you (?:have )?(?:received|sent|paid)|successfully (?:sent|paid|received)|payment (?:of .*? )?(?:completed|successful)|account (?:has been |was )?(?:credited|debited))\b|wakiriye|wohereje|wishyuye/i.test(sms.body);
-  if (advert && !completed) return { kind: 'advertisement', record: null };
+  if (isPromotionalOnly(sms.body)) return { kind: 'advertisement', record: null };
   if (!/(?:RWF|FRW|USD|EUR)\s*\d|\d[\d,]*\s*(?:RWF|FRW|USD|EUR)/i.test(sms.body)
     || !/received|sent|paid|payment|credited|debited|transfer|withdraw|deposit|failed|pending|revers|refund|wakiriye|wohereje|wishyuye/i.test(sms.body)) {
     return { kind: 'unrelated', record: null };

@@ -15,6 +15,13 @@
       "when": 1796386655666,
       "tag": "0001_carrier_sms_import_without_account",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796444044350,
+      "tag": "0002_capture_simplified_import_and_confirmation",
+      "breakpoints": true
     }
   ]
 }

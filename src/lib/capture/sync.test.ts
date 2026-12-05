@@ -5,6 +5,15 @@ import { analyzeSms } from './sms';
 const initial = { after: Date.parse('2026-11-04T00:00:00Z'), afterId: '0' };
 const sms = (id: string) => ({ id, sender: 'MTN MoMo', body: `You received RWF 5000 from Charles. Ref: TX${id}0000. 2026-11-04 06:10.`, receivedAt: initial.after + Number(id) * 1000 });
 describe('Carrier SMS synchronization', () => {
+  it('stops a stalled reader on any page instead of looping forever', async () => {
+    let page = 0;
+    const progressed = { after: sms('1').receivedAt, afterId: '1' };
+    await expect(syncCarrierMessages({ cursor: initial, maxPages: Number.POSITIVE_INFINITY,
+      read: async () => (++page === 1 ? { messages: [sms('1')], cursor: progressed, hasMore: true } : { messages: [], cursor: progressed, hasMore: true }),
+      save: vi.fn(), checkpoint: vi.fn(),
+    })).rejects.toThrow('did not advance');
+    expect(page).toBe(2);
+  });
   it('imports the full phone history beyond the normal ten-page sync window', async () => {
     let page = 0;
     const save = vi.fn();

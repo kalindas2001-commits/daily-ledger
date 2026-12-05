@@ -10,15 +10,16 @@ import { useMoneyCapture } from '@/hooks/useMoneyCapture';
 import { nativeSmsAvailable, PhoneMessages } from '@/lib/capture/nativeSms';
 import { SMS_SYNC_INTERVAL_MS } from '@/lib/capture/sms';
 import { restoreSmsCursor, syncCarrierMessages } from '@/lib/capture/sync';
+import { reconcilePendingMessages } from '@/lib/capture/pending';
 
 type Stats = { checked: number; adverts: number; unrelated: number; queued: number; duplicates: number; skipped: number; lastRun: string | null };
 const empty: Stats = { checked: 0, adverts: 0, unrelated: 0, queued: 0, duplicates: 0, skipped: 0, lastRun: null };
 
-export default function PhoneSmsSync() {
+export default function PhoneSmsSync({ onImportSelected }: { onImportSelected: () => void }) {
   const { t } = useTranslation();
   const d = (key: string, fallback: string) => t(`capture.${key}`, { defaultValue: fallback });
   const { user } = useAuth();
-  const { sources, consent, register, loadPhoneRecords } = useMoneyCapture('needs_review');
+  const { sources, consent, register, loadPhoneRecords, refresh } = useMoneyCapture('needs_review');
   const native = nativeSmsAvailable();
   const storeKey = `cungacash_sms_${user?.id ?? 'anon'}`;
   const [range, setRange] = useState('all');
@@ -80,7 +81,7 @@ export default function PhoneSmsSync() {
       const next = await syncCarrierMessages({
         cursor, knownRecords, maxPages: bulk ? Number.POSITIVE_INFINITY : 10,
         read: cursor => PhoneMessages.readMessages({ ...cursor, limit: 100 }),
-        save: (sms, text, record) => registerMessage({ kind: 'sms', name: `SMS ${sms.sender}`.slice(0, 120), text, records: [record] }),
+        save: (sms, text, record) => registerMessage({ kind: 'sms', name: `SMS ${sms.sender}`.slice(0, 120), text, records: [record], quiet: true }),
         checkpoint: cursor => {
           if (bulk) localStorage.setItem(bulkKey, JSON.stringify(cursor));
           const current = restoreSmsCursor(localStorage.getItem(`${storeKey}_cursor`));
@@ -91,16 +92,15 @@ export default function PhoneSmsSync() {
         active: () => active.current && !cancelled.current,
         progress: progress => { if (bulk) setStats(previous => ({ ...previous, ...progress })); },
       });
-      let acknowledged = 0;
-      for (const sms of pending.messages) {
-        if (!active.current || cancelled.current) break;
-        if (next.processed.some(original => original.sender === sms.sender && original.body === sms.body && Math.abs(original.receivedAt - sms.receivedAt) < 86400000)) {
-          await PhoneMessages.acknowledge({ owner: user.id, id: sms.id }); acknowledged++;
-        }
-      }
+      const reconciled = await reconcilePendingMessages({ messages: pending.messages, processed: next.processed,
+        save: (sms, text, record) => registerMessage({ kind: 'sms', name: `SMS ${sms.sender}`.slice(0, 120), text, records: [record], quiet: true }),
+        acknowledge: sms => PhoneMessages.acknowledge({ owner: user.id, id: sms.id }),
+        active: () => active.current && !cancelled.current,
+      });
       if (!active.current || cancelled.current) return;
       if (bulk && !next.hasMore) localStorage.removeItem(bulkKey);
-      setPendingCount(pending.messages.length - acknowledged);
+      setPendingCount(pending.messages.length - reconciled.acknowledged);
+      next.queued += reconciled.queued;
       setStats(previous => ({ checked: (bulk ? 0 : previous.checked) + next.checked, adverts: (bulk ? 0 : previous.adverts) + next.adverts,
         unrelated: (bulk ? 0 : previous.unrelated) + next.unrelated, queued: (bulk ? 0 : previous.queued) + next.queued,
         duplicates: (bulk ? 0 : previous.duplicates) + next.duplicates, skipped: (bulk ? 0 : previous.skipped) + next.skipped, lastRun: new Date().toISOString() }));
@@ -108,7 +108,7 @@ export default function PhoneSmsSync() {
       else if (next.queued) toast.success(d('smsQueued', 'Payment messages saved to your review inbox.'));
     } catch (e) {
       if (active.current && !cancelled.current) setError(e instanceof Error ? e.message : d('error', 'Could not complete this action.'));
-    } finally { busy.current = false; setRunning(false); }
+    } finally { busy.current = false; setRunning(false); if (active.current) void refresh(); }
   }, [ready, user, storeKey, range, registerMessage, loadPhoneRecords]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const syncRef = useRef(sync);
@@ -151,7 +151,7 @@ export default function PhoneSmsSync() {
 
   return <section className="space-y-4 border-y bg-card py-4 text-card-foreground">
     <div className="flex items-center gap-3"><Smartphone className="size-6 shrink-0 text-primary" /><div className="min-w-0"><h3 className="font-semibold">{d('smsTitle', 'Phone payment messages')}</h3><p className="text-sm text-muted-foreground">{d('smsIntro', 'Carrier SMS · MTN MoMo, Airtel Money and banks')}</p></div></div>
-    {!native ? <p role="note" className="border-l-4 border-primary bg-muted p-3 text-sm">{d('smsWebOnly', 'A browser cannot access SIM/carrier SMS. Open the CungaCash Android app to import messages from this phone, or paste selected messages in Import.')}</p> : <>
+    {!native ? <div className="space-y-3"><p role="note" className="border-l-4 border-primary bg-muted p-3 text-sm">{d('smsWebOnly', 'A browser cannot access SIM/carrier SMS. Open the CungaCash Android app to import messages from this phone, or paste selected messages in Import.')}</p><Button variant="outline" className="min-h-11" onClick={onImportSelected}><MessageSquareText />{d('paste', 'Paste messages')}</Button></div> : <>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
         <div className="space-y-2"><Label htmlFor="sms-range">{d('smsRange', 'Phone message history')}</Label><Select value={range} onValueChange={setRange} disabled={running || preparing}><SelectTrigger id="sms-range" className="min-h-11"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{d('smsAllHistory', 'All messages on this phone')}</SelectItem><SelectItem value="30">{d('sms30Days', 'Last 30 days')}</SelectItem><SelectItem value="7">{d('sms7Days', 'Last 7 days')}</SelectItem></SelectContent></Select></div>
         <Button className="min-h-11 w-full whitespace-normal" onClick={importPhone} disabled={running || preparing || sources.isPending || sources.isError || consent.isPending || !user}>{running || preparing ? <Loader2 className="shrink-0 animate-spin" /> : permission === 'granted' ? <Download className="shrink-0" /> : <ShieldCheck className="shrink-0" />}{d('smsImportAll', 'Import phone messages')}</Button>

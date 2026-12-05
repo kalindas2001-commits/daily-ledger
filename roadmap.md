@@ -1,4 +1,6 @@
 # Current work
+- [ ] Simplify Money Capture imports, remove destination-account requirements until posting, improve review guidance and refresh, and verify regression tests.
+- [ ] Validate the complete signed-in capture-to-ledger flow — test-account creation was declined; requires an authorized app session.
 - [ ] Add permission-gated bulk carrier SMS import without requiring a ledger account; detect previously imported and similar messages, verify tests and signed-in review flow.
 - [x] Finish visible capture payment summaries and statement reconciliation results; harden SMS checkpoints and permission status — 64 capture tests pass; sample summary verified at 390px and 948px.
 - [x] Apply shared mobile spacing and self-contained fonts; browser font loading verified at 320, 390, 768 and 948px without page overflow.

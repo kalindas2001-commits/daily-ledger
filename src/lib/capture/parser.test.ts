@@ -1,6 +1,9 @@
 import {describe,it,expect} from 'vitest';
-import {parseMessage,parseRwf,parseStatementRows,normalizeDate} from './parser';
+import {parseMessage,parseRwf,parseStatementRows,normalizeDate,parseText} from './parser';
 describe('Money Capture safety',()=>{
+ it('separates consecutive phone payment messages without requiring blank lines',()=>{const records=parseText('MTN MoMo: You received RWF 25000. Ref: AA1234. 2026-12-01 09:30\nAirtel Money: You paid RWF 5000. Ref: BB1234. 2026-12-01 10:00');expect(records.map(r=>r.amount_minor)).toEqual([25000,5000]);expect(records.map(r=>r.direction)).toEqual(['INCOME','EXPENSE']);});
+ it('filters adverts from pasted messages',()=>{expect(parseText('Win RWF 5000 in our promo! Subscribe now.')).toEqual([]);});
+ it('does not classify a bank credit containing a balance as balance-only',()=>{const r=parseMessage('Equity Bank: Account credited RWF 25000 on 2026-12-01 09:30. Balance RWF 50000.');expect(r.provider).toBe('Bank');expect(r.amount_minor).toBe(25000);expect(r.direction).toBe('INCOME');});
  it('extracts MTN payment without confusing balance or fees',()=>{const r=parseMessage('MTN MoMo: You have received 25,000 RWF from Charles. Transaction ID: TX12345. 2026-10-20 10:42. Balance 80,000 RWF. Fee 500 RWF'); expect(r.amount_minor).toBe(25000);expect(r.direction).toBe('INCOME');expect(r.reference).toBe('TX12345');expect(r.occurred_on).toBe('2026-10-20');expect(r.occurred_time).toBe('10:42:00');});
  it('extracts Airtel independently',()=>{const r=parseMessage('Airtel Money: You paid RWF 8,500. Ref: AR12345 on 2026-10-20');expect(r.provider).toBe('Airtel Money');expect(r.amount_minor).toBe(8500);expect(r.direction).toBe('EXPENSE');});
  it('never interprets a balance notification as income',()=>{const r=parseMessage('MTN MoMo balance RWF 20000');expect(r.amount_minor).toBeNull();expect(r.direction).toBeNull();expect(r.treatment).toBe('balance');});

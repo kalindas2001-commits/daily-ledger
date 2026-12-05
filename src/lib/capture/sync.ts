@@ -35,6 +35,7 @@ export async function syncCarrierMessages(options: {
   const stats = { checked: 0, adverts: 0, unrelated: 0, queued: 0, duplicates: 0, skipped: 0, hasMore: true, processed: [] as PhoneSms[] };
   for (let page = 0; page < (options.maxPages ?? 10); page++) {
     if (options.active && !options.active()) throw new Error('Phone message syncing was stopped.');
+    const pageStart = cursor;
     const result = await options.read(cursor);
     for (const sms of result.messages) {
       if (options.active && !options.active()) throw new Error('Phone message syncing was stopped.');
@@ -71,7 +72,7 @@ export async function syncCarrierMessages(options: {
     cursor = laterCursor(cursor, result.cursor);
     options.checkpoint(cursor);
     stats.hasMore = result.hasMore;
-    if (result.hasMore && result.messages.length === 0 && result.cursor.after === options.cursor.after && result.cursor.afterId === options.cursor.afterId) throw new Error('The phone SMS reader did not advance. Retry the import.');
+    if (result.hasMore && cursor.after === pageStart.after && cursor.afterId === pageStart.afterId) throw new Error('The phone SMS reader did not advance. Retry the import.');
     if (!result.hasMore) break;
   }
   return stats;

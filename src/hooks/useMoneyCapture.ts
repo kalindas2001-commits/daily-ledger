@@ -5,6 +5,21 @@ import type { Json } from '@/integrations/supabase/types';
 import type { CaptureCandidate, CaptureFields } from '@/lib/capture/review';
 import type { CaptureRecord } from '@/lib/capture/parser';
 import { PARSER_VERSION } from '@/lib/capture/parser';
+import type { Account } from './useAccounts';
+
+export function useCaptureAccounts() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['accounts', 'capture', user?.id], enabled: !!user,
+    queryFn: async () => {
+      if (!user) throw new Error('Sign in to continue');
+      const { data, error } = await supabase.from('accounts').select('*').eq('user_id', user.id)
+        .eq('currency', 'RWF').eq('is_archived', false).order('created_at');
+      if (error) throw error;
+      return data as Account[];
+    },
+  });
+}
 
 export type CaptureKind = 'sms' | 'document' | 'statement';
 export function useMoneyCapture(status: string) {
@@ -32,6 +47,7 @@ export function useMoneyCapture(status: string) {
     },
     getNextPageParam: (last, pages) => last.length === 50 ? pages.length * 50 : undefined,
     placeholderData: undefined,
+    refetchInterval: 60_000,
   });
   const invalidate = async () => {
     await qc.invalidateQueries({ queryKey: ['capture'] });
@@ -43,14 +59,14 @@ export function useMoneyCapture(status: string) {
     }, onSuccess: invalidate,
   });
   const register = useMutation({
-    mutationFn: async ({ kind, name, text, records, accountId }: { kind: CaptureKind; name: string; text: string; records: CaptureRecord[]; accountId?: string }) => {
+    mutationFn: async ({ kind, name, text, records, accountId }: { kind: CaptureKind; name: string; text: string; records: CaptureRecord[]; accountId?: string; quiet?: boolean }) => {
       const { data, error } = await supabase.rpc('capture_register_import', {
         _kind: kind, _file_name: name, _raw_text: text, _account_id: accountId || null,
         _records: JSON.parse(JSON.stringify(records)) as Json, _parser_version: PARSER_VERSION,
       });
       if (error) throw error;
       return data;
-    }, onSuccess: invalidate,
+    }, onSuccess: (_data, variables) => variables.quiet ? undefined : invalidate(),
   });
   const loadPhoneRecords = async (): Promise<CaptureRecord[]> => {
     if (!user) throw new Error('Sign in to continue');
@@ -83,7 +99,7 @@ export function useMoneyCapture(status: string) {
       await Promise.all(['capture', 'transactions', 'accounts', 'daily_summaries'].map(key => qc.invalidateQueries({ queryKey: [key] })));
     },
   });
-  return { sources, inbox, consent, register, resolve, loadPhoneRecords };
+  return { sources, inbox, consent, register, resolve, loadPhoneRecords, refresh: invalidate };
 }
 
 export function useCaptureEvidence(candidate: CaptureCandidate) {
@@ -115,7 +131,7 @@ export function useCaptureMatches(fields: CaptureFields) {
       const day = new Date(`${fields.occurred_on}T12:00:00Z`);
       const from = new Date(day.getTime() - 86400000).toISOString().slice(0, 10);
       const to = new Date(day.getTime() + 86400000).toISOString().slice(0, 10);
-      const { data, error } = await supabase.from('transactions').select('id,category,description,transaction_date,total_amount')
+      const { data, error } = await supabase.from('transactions').select('id,category,description,transaction_date,transaction_time,payment_method,total_amount')
         .eq('user_id', user.id).eq('account_id', fields.account_id).eq('currency', 'RWF')
         .eq('type', fields.direction as 'INCOME' | 'EXPENSE').eq('total_amount', fields.amount_minor)
         .gte('transaction_date', from).lte('transaction_date', to).order('transaction_date', { ascending: false });
