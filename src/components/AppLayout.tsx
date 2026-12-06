@@ -14,6 +14,7 @@ import LanguageSwitcher from './LanguageSwitcher';
 import { Button } from '@/components/ui/button';
 import InfoBanner from './InfoBanner';
 import Fab from './Fab';
+import { PhoneSmsProvider } from '@/hooks/usePhoneSms';
 import { useMyEditRequestAlerts } from '@/hooks/useEditRequests';
 
 
@@ -66,7 +67,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const currentLabel = allNav.find((i) => i.path === location.pathname)?.label ?? 'CungaCash';
 
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-background">
+    <PhoneSmsProvider><div className="flex h-[100dvh] overflow-hidden bg-background">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-56 xl:w-60 bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
         <div className="flex items-center gap-3 px-5 py-5 border-b border-sidebar-border">
@@ -214,6 +215,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Fab />
       </main>
 
-    </div>
+    </div></PhoneSmsProvider>
   );
 }
