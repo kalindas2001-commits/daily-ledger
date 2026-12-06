@@ -48,14 +48,15 @@ function usePhoneSmsController() {
   }, [storeKey]);
 
   useEffect(() => {
-    if (!native || sources.isPending) return;
+    // Do not clear background evidence while the initial Android permission check is still in flight.
+    if (!native || sources.isPending || permission === 'unknown') return;
     let disposed = false;
     setCollectionReady(false);
     PhoneMessages.setCollection({ enabled: allowed, owner: user?.id }).then(() => {
       if (!disposed) setCollectionReady(allowed);
     }).catch(() => { if (!disposed) setError(d('smsNativeError', 'Update the Android app to enable phone-message collection.')); });
     return () => { disposed = true; };
-  }, [native, allowed, user?.id, sources.isPending]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [native, allowed, user?.id, sources.isPending, permission]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (native) PhoneMessages.checkPermissions().then(r => setPermission(r.sms)).catch(() => setPermission('denied')); }, [native]);
 
@@ -159,7 +160,7 @@ function usePhoneSmsController() {
     if (!active.current || !user || busy.current || !messages.length) return false;
     const currentOwner = user.id;
     const stillActive = () => active.current && !cancelled.current && owner.current === currentOwner;
-    busy.current = true; cancelled.current = false; setRunning(true); setError('');
+    busy.current = true; cancelled.current = false; setRunning(true); setError(''); setStats(empty);
     try {
       const knownRecords = await loadPhoneRecords();
       const sorted = [...messages].sort((a, b) => a.receivedAt - b.receivedAt || (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
@@ -168,6 +169,7 @@ function usePhoneSmsController() {
         read: async () => ({ messages: sorted, cursor: { after: 0, afterId: '0' }, hasMore: false }),
         save: (sms, text, record) => registerMessage({ kind: 'sms', name: `SMS ${sms.sender}`.slice(0, 120), text, records: [record], quiet: true }),
         checkpoint: () => {}, active: stillActive,
+        progress: progress => setStats(previous => ({ ...previous, ...progress })),
       });
       if (!stillActive()) return false;
       setStats({ ...next, lastRun: new Date().toISOString() });

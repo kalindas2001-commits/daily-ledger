@@ -24,6 +24,13 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('Phone SMS import modes', () => {
+  it('preserves queued background evidence on startup while checking Android permission', async () => {
+    localStorage.setItem(`${key}_enabled`, 'true');
+    const { result } = renderHook(usePhoneSms, { wrapper: PhoneSmsProvider });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(mocks.collection).toHaveBeenCalledWith({ enabled: true, owner: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' });
+    expect(mocks.collection).not.toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
+  });
   it('imports selected phone evidence in bulk without enabling automatic import or advancing its cursor', async () => {
     const { result } = renderHook(usePhoneSms, { wrapper: PhoneSmsProvider });
     await waitFor(() => expect(result.current.permission).toBe('granted'));
