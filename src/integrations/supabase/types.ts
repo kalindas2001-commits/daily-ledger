@@ -628,6 +628,34 @@ export type Database = {
           },
         ]
       }
+      capture_settings: {
+        Row: {
+          account_id: string | null
+          auto_post: boolean
+          consented_at: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          auto_post?: boolean
+          consented_at?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          auto_post?: boolean
+          consented_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       capture_sources: {
         Row: {
           consent_version: string
@@ -1869,6 +1897,10 @@ export type Database = {
         Returns: undefined
       }
       assist_expert_for_category: { Args: { _cat: string }; Returns: string }
+      capture_quick_post: {
+        Args: { _account_id: string; _automatic: boolean; _ids: string[] }
+        Returns: Json
+      }
       capture_register_import: {
         Args: {
           _account_id: string
@@ -1890,6 +1922,10 @@ export type Database = {
           _version: number
         }
         Returns: string
+      }
+      capture_set_automation: {
+        Args: { _account_id: string; _enabled: boolean }
+        Returns: undefined
       }
       capture_set_consent: {
         Args: { _enabled: boolean; _kind: string }

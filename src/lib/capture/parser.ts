@@ -1,4 +1,4 @@
-export const PARSER_VERSION = 'rw-capture/1.2.0';
+export const PARSER_VERSION = 'rw-capture/2.0.0';
 export interface CaptureRecord {
   amount_minor: number | null; currency: string; direction: string | null; treatment: string;
   occurred_on: string | null; occurred_time: string | null; provider: string; reference: string | null;
@@ -11,26 +11,104 @@ export function parseRwf(value: string): number | null {
   const amount = Number(cleaned.replace(/,/g, ''));
   return Number.isSafeInteger(amount) && amount > 0 && amount <= 1_000_000_000_000 ? amount : null;
 }
-export function normalizeDate(value: string): string | null {
-  const m = value.match(/\b(20\d{2})[-/](\d{2})[-/](\d{2})\b/);
-  if (!m) return null;
-  const date = `${m[1]}-${m[2]}-${m[3]}`;
+const MONTHS: Record<string, string> = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+const DATE_PATTERN = /\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b|\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b|\b(\d{1,2})[-\s]([A-Za-z]{3})[A-Za-z]*\.?,?[-\s](20\d{2})\b|\b([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(20\d{2})\b/;
+function dateFromMatch(m: RegExpMatchArray): string | null {
+  const pad = (v: string) => v.padStart(2, '0');
+  let date: string | null = null;
+  if (m[1]) date = `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  // Rwandan providers write day/month/year.
+  else if (m[4]) date = `${m[6]}-${pad(m[5])}-${pad(m[4])}`;
+  else if (m[7] && MONTHS[m[8].toLowerCase()]) date = `${m[9]}-${MONTHS[m[8].toLowerCase()]}-${pad(m[7])}`;
+  else if (m[10] && MONTHS[m[10].toLowerCase()]) date = `${m[12]}-${MONTHS[m[10].toLowerCase()]}-${pad(m[11])}`;
+  if (!date) return null;
   const parsed = new Date(`${date}T12:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === date ? date : null;
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : null;
+}
+export function normalizeDate(value: string): string | null {
+  const m = value.match(DATE_PATTERN);
+  return m ? dateFromMatch(m) : null;
+}
+/** The payment moment written in the message: prefers a labelled transaction date over print or receipt dates. */
+function findWhen(text: string): { date: string | null; time: string | null } {
+  const labelled = text.search(/transaction date|payment date|value date|completed at|\bat\s+20\d{2}/i);
+  const scope = labelled >= 0 ? text.slice(labelled) : text;
+  const m = scope.match(DATE_PATTERN) ?? text.match(DATE_PATTERN);
+  const date = m ? dateFromMatch(m) : null;
+  const source = m && scope.includes(m[0]) ? scope : text;
+  const after = m ? source.slice(source.indexOf(m[0]) + m[0].length, source.indexOf(m[0]) + m[0].length + 24) : '';
+  const clock = /\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\s*(AM|PM)?/i;
+  const t = after.match(clock) ?? text.match(clock);
+  if (!t) return { date, time: null };
+  let hour = Number(t[1]);
+  if (t[4]) hour = hour % 12 + (/pm/i.test(t[4]) ? 12 : 0);
+  return { date, time: `${String(hour).padStart(2, '0')}:${t[2]}:${t[3] ?? '00'}` };
+}
+
+const FAILED = /\bfailed\b|unsuccessful|declined|\bpending\b|not (?:been )?(?:completed|successful)|insufficient|cancell?ed|ntibyakunze|ntibishobotse|byanze/i;
+/** Wording providers use only when money really moved. */
+export const COMPLETED_PAYMENT = /\byou (?:have )?(?:received|sent|paid|transferred|bought|purchased)\b|successfully (?:sent|paid|received|completed)|your payment of .{1,80}? (?:has been|was|is) (?:completed|successful)|payment (?:of .{1,80}? )?(?:completed|successful)|\b(?:RWF|FRW)?\s?[\d,]+\s?(?:RWF|FRW)? transferred to\b|a transaction of .{1,60}? was successfully completed|(?:has been |was |is )?(?:credited|debited)\b|wakiriye|wohereje|wishyuye|waguze/i;
+type Template = { test: RegExp; direction: 'INCOME' | 'EXPENSE' | null; treatment: string; clear: boolean };
+// First match wins; special financial treatments come before routine payments so they are never recorded as ordinary spending.
+const TEMPLATES: Template[] = [
+  { test: /revers|refund|chargeback|yasubijwe/i, direction: null, treatment: 'reversal', clear: false },
+  { test: /\bloan\b|repay|inguzanyo/i, direction: null, treatment: 'loan', clear: false },
+  { test: /withdr[ae]w|cash.?out|wabikuje/i, direction: 'EXPENSE', treatment: 'withdrawal', clear: false },
+  { test: /cashed in|cash.?in\b|cash deposit|deposit/i, direction: null, treatment: 'payment', clear: false },
+  { test: /\byou (?:have )?received\b|\breceived (?:RWF|FRW|[\d,]+\s?(?:RWF|FRW))|wakiriye/i, direction: 'INCOME', treatment: 'payment', clear: true },
+  { test: /\bcredited\b/i, direction: 'INCOME', treatment: 'payment', clear: true },
+  { test: /your payment of .{1,80}? (?:has been|was|is) (?:completed|successful)|a transaction of .{1,60}? was successfully completed/i, direction: 'EXPENSE', treatment: 'payment', clear: true },
+  { test: /(?:RWF|FRW)?\s?[\d,]+\s?(?:RWF|FRW)? transferred to\b|\byou (?:have )?transferred\b/i, direction: 'EXPENSE', treatment: 'payment', clear: true },
+  { test: /\byou (?:have )?(?:sent|paid|bought|purchased)\b|successfully (?:sent|paid)|wohereje|wishyuye|waguze/i, direction: 'EXPENSE', treatment: 'payment', clear: true },
+  { test: /\bdebited\b/i, direction: 'EXPENSE', treatment: 'payment', clear: true },
+  { test: /\btransfer/i, direction: null, treatment: 'transfer', clear: false },
+  { test: /invoice/i, direction: null, treatment: 'invoice', clear: false },
+  { test: /\bsent\b|\bpaid\b|payment|purchase/i, direction: 'EXPENSE', treatment: 'payment', clear: false },
+  { test: /\breceived\b/i, direction: 'INCOME', treatment: 'payment', clear: false },
+  { test: /recharge|top.?up|airtime/i, direction: null, treatment: 'unknown', clear: false },
+];
+const CATEGORIES: [RegExp, string][] = [
+  [/airtime|bundle|internet|\bdata\b|inite|\bpack\b/i, 'Airtime & internet'],
+  [/cash ?power|electric|eucl|\breg\b|wasac|water|utility|startimes|canal/i, 'Utilities'],
+  [/supermarket|grocer|\bmarket\b|simba|sawa citi|alimentation/i, 'Groceries'],
+  [/restaurant|\bresto\b|cafe|coffee|\bbar\b|bakery/i, 'Food & dining'],
+  [/fuel|petrol|station|engen|\bmoto\b|taxi|yego|\bbus\b|transport|tap ?& ?go/i, 'Transport'],
+  [/school|tuition|universit|college|academy|minerval/i, 'Education'],
+  [/pharma|hospital|clinic|medical|mutuelle|\bhealth\b/i, 'Health'],
+  [/\brent\b|landlord|loyer/i, 'Rent'],
+  [/irembo|\brra\b|\btax/i, 'Taxes & government'],
+];
+function findCounterparty(text: string): { name: string; phone: string } {
+  const m = text.match(/\b(?:[Ff]rom|[Tt]o|[Bb]y|kuri|kwa)\s+([A-Z0-9+][\w&'*+-]*(?:\s+[A-Z0-9][\w&'*-]*){0,5})\s*(?:\(\s*([+\d*\s]{6,20})\))?/);
+  if (!m) return { name: '', phone: '' };
+  const name = m[1].replace(/\s+(?:RWF|FRW)$/i, '').trim().slice(0, 200);
+  const digits = (m[2] ?? name).replace(/\s/g, '');
+  const phone = /^(?:\+?250)?0?7[2389]\d{7}$/.test(digits) || (m[2] && /^[+\d*]{6,20}$/.test(digits)) ? digits : '';
+  return { name, phone };
 }
 export function parseMessage(text: string): CaptureRecord {
-  const provider = /airtel/i.test(text) ? 'Airtel Money' : /\bmtn\b|\bmomo\b|mobile money/i.test(text) ? 'MTN MoMo' : /\bbank\b|\bBK\b|\bEquity\b|\bI&M\b/i.test(text) ? 'Bank' : 'Unknown';
-  const failed = /\bfailed\b|unsuccessful|declined|pending/i.test(text);
-  const balanceOnly = /balance/i.test(text) && !/received|sent|paid|payment|withdraw|deposit|credited|debited|wakiriye|wohereje|wishyuye/i.test(text);
-  const treatment = failed ? 'failed' : balanceOnly ? 'balance' : /revers|refund/i.test(text) ? 'reversal' : /\bloan\b|repay/i.test(text) ? 'loan' : /withdraw/i.test(text) ? 'withdrawal' : /transfer/i.test(text) ? 'transfer' : /invoice/i.test(text) && !/paid/i.test(text) ? 'invoice' : /\bfee\b/i.test(text) && !/received|sent|paid|payment|withdraw/i.test(text) ? 'fee' : /received|sent|paid|payment|purchase|deposit|credited|debited|wakiriye|wohereje|wishyuye/i.test(text) ? 'payment' : 'unknown';
-  const direction = balanceOnly || failed ? null : /received|credited|deposit|wakiriye/i.test(text) ? 'INCOME' : /sent|paid|payment|debited|purchase|withdraw|wohereje|wishyuye/i.test(text) ? 'EXPENSE' : null;
+  const provider = /airtel|^\s*Msg:\d+|\bTID\b|\b[A-Z]{1,3}\d{6}\.\d{4}\.[A-Z0-9]{5,}/.test(text) || /airtel/i.test(text) ? 'Airtel Money'
+    : /\bmtn\b|\bmomo\b|mobile money|y'ello|^\s*\*1\d{2}\*|financial transaction id|\*(?:EN|RW|FR)#/i.test(text) ? 'MTN MoMo'
+    : /\bbank\b|\bBK\b|\bEquity\b|\bI&M\b|\bKCB\b|\bBPR\b|cogebanque|ecobank|\bNCBA\b|urwego|umwalimu|zigama|\bA\/C\b/i.test(text) ? 'Bank' : 'Unknown';
+  const failed = FAILED.test(text);
+  const template = TEMPLATES.find(item => item.test.test(text));
+  const balanceOnly = !template && /balance|asigaye/i.test(text);
+  const treatment = failed ? 'failed' : balanceOnly ? 'balance' : template?.treatment ?? 'unknown';
+  const direction = failed || balanceOnly ? null : template?.direction ?? null;
   // Anchor the event amount before any balance/fee so a balance can never become income.
-  const event = text.split(/\bbalance\b|\bfee\b|\bcharges\b/i)[0];
-  const amountMatch = event.match(/(?:RWF|FRW)\s*([\d,]+(?:\.\d{1,2})?)/i) ?? event.match(/([\d,]+(?:\.\d{1,2})?)\s*(?:RWF|FRW)/i);
-  const amount = !balanceOnly && amountMatch ? parseRwf(amountMatch[1]) : null;
-  const reference = text.match(/(?:transaction\s*(?:id|ref(?:erence)?)|txid|ref(?:erence)?)\s*[:#=]?\s*([A-Z0-9-]{4,100})/i)?.[1] ?? null;
-  const date = normalizeDate(text);
-  const time = text.match(/\b([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b/);
+  const event = text.split(/\b(?:new |your )?balance\b|\bbal\b|\bfee\b|\bcharges?\b|asigaye/i)[0];
+  const amountMatch = event.match(/(?:RWF|FRW)\s*([\d,]+(?:\.\d{1,2})?)|(?<![\d.,/])([\d,]+(?:\.\d{1,2})?)\s*(?:RWF|FRW)\b/i);
+  const amount = !balanceOnly && amountMatch ? parseRwf(amountMatch[1] ?? amountMatch[2]) : null;
+  const feeMatch = text.match(/\b(?:fee|charges?)\s*(?:was|is|of)?\s*:?\s*(?:RWF|FRW)?\s*([\d,]+)/i);
+  const fee = feeMatch ? parseRwf(feeMatch[1]) : null;
+  const reference = [/financial transaction id\s*[:#=.]?\s*([A-Z0-9][A-Z0-9.-]{3,99})/i, /(?:transaction\s*(?:id|number|no\.?|ref(?:erence)?)|txn\.?\s*id|txid|\btid)\s*[:#=.]?\s*([A-Z0-9][A-Z0-9.-]{3,99})/i, /\bref(?:erence)?(?:\s*(?:number|no\.?))?\s*[:#=.]?\s*([A-Z0-9][A-Z0-9.-]{3,99})/i]
+    .map(pattern => text.match(pattern)?.[1]?.replace(/[.-]+$/, '')).find(value => value && /\d/.test(value)) ?? null;
+  const { date, time } = findWhen(text);
+  const party = findCounterparty(event);
+  const promotional = PROMOTIONAL.test(text);
+  const currency = /\bUSD\b|\bEUR\b/i.test(text) ? (text.match(/\b(USD|EUR)\b/i)?.[1].toUpperCase() ?? 'RWF') : 'RWF';
+  const category = direction === 'EXPENSE' ? CATEGORIES.find(([pattern]) => pattern.test(`${party.name} ${event}`))?.[1] ?? '' : '';
+  const clear = !!template?.clear && !failed && !promotional && !!amount && !!date && !!time && !!reference && provider !== 'Unknown' && currency === 'RWF';
   const findings: string[] = [];
   if (provider === 'Unknown') findings.push('Unrecognized source template; verify every field.');
   if (!amount) findings.push('Amount missing or ambiguous.');
@@ -38,17 +116,19 @@ export function parseMessage(text: string): CaptureRecord {
   if (!direction) findings.push('Payment direction needs confirmation.');
   if (!reference) findings.push('No provider reference; duplicate review required.');
   if (treatment !== 'payment' && treatment !== 'fee') findings.push(`Financial treatment: ${treatment}. Do not treat this as a routine payment.`);
-  if (/\bfee\b|charges/i.test(text) && treatment !== 'fee') findings.push('Fee mentioned; verify and record any separate fee independently.');
+  if (/recharge|top.?up/i.test(text) && treatment === 'unknown') findings.push('Airtime top-up: record it only if you paid for it.');
+  if (fee) findings.push(`Provider fee of ${fee.toLocaleString()} RWF is not included in the amount; record it separately if needed.`);
   findings.push('User-imported evidence is not provider-verified.');
-  return { amount_minor: amount, currency: /\bUSD\b|\bEUR\b/i.test(text) ? (text.match(/\b(USD|EUR)\b/i)?.[1].toUpperCase() ?? 'RWF') : 'RWF', direction, treatment, occurred_on: date, occurred_time: time ? `${time[1]}:${time[2]}:${time[3] ?? '00'}` : null, provider, reference, description: event.trim().slice(0, 1000), category: '', evidence_excerpt: text.slice(0,4000), findings, field_confidence: { amount: amount ? 'extracted' : 'missing', date: date ? 'extracted' : 'missing', direction: direction ? 'suggested' : 'missing', source: 'unverified' } };
+  return { amount_minor: amount, currency, direction, treatment, occurred_on: date, occurred_time: time, provider, reference, description: event.replace(/^\s*\*\d{3}\*(?:TxId:\d+\*)?[A-Z]\*/i, '').trim().slice(0, 1000), category, evidence_excerpt: text.slice(0, 4000), findings,
+    field_confidence: { amount: amount ? 'extracted' : 'missing', date: date ? 'extracted' : 'missing', direction: direction ? 'suggested' : 'missing', source: 'unverified', clarity: clear ? 'clear' : 'review', counterparty: party.name, counterparty_phone: party.phone, ...(fee ? { fee: String(fee) } : {}) } };
 }
 export function parseText(text: string): CaptureRecord[] {
-  return text.split(/\n\s*\n|\n(?=(?:MTN\b|Airtel\b|You (?:have )?(?:received|sent|paid)\b|Account (?:has been |was )?(?:credited|debited)\b))/i)
+  return text.split(/\n\s*\n|\n(?=(?:MTN\b|Airtel\b|\*1\d{2}\*|TxId\b|TID\b|Msg:\d|Y'ello|Dear (?:customer|client)|You (?:have )?(?:received|sent|paid|transferred)\b|Your payment of\b|Account (?:has been |was )?(?:credited|debited)\b))/i)
     .map(s => s.trim()).filter(s => s && !isPromotionalOnly(s)).map(parseMessage);
 }
+const PROMOTIONAL = /\b(promotion|promo|offer|win|jackpot|lottery|discount|subscribe|bonus|cashback|advert)\b|igabanyirizwa|gutsindira/i;
 export function isPromotionalOnly(text: string): boolean {
-  return /\b(promotion|promo|offer|win|jackpot|lottery|discount|subscribe|bonus|cashback|advert)\b|igabanyirizwa|gutsindira/i.test(text)
-    && !/\b(you (?:have )?(?:received|sent|paid)|successfully (?:sent|paid|received)|payment (?:of .*? )?(?:completed|successful)|account (?:has been |was )?(?:credited|debited))\b|wakiriye|wohereje|wishyuye/i.test(text);
+  return PROMOTIONAL.test(text) && !COMPLETED_PAYMENT.test(text);
 }
 export function parseStatementRows(rows: Record<string, unknown>[]): CaptureRecord[] {
   return rows.filter(row => Object.values(row).some(v => v !== '' && v != null)).map(row => {
