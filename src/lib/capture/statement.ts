@@ -1,4 +1,4 @@
-import { parseRwf, type CaptureRecord } from './parser';
+import { normalizeRow, parseRwf, signedRwf, type CaptureRecord } from './parser';
 
 export interface StatementCheck {
   status: 'balanced' | 'discrepancy' | 'incomplete';
@@ -21,7 +21,7 @@ function balance(value: string | undefined): number | null {
 function emptyOrZero(value: string | undefined) {
   return !value?.trim() || balance(value) === 0;
 }
-function movement(row: Record<string, string>): number | null {
+function movement(row: Record<string, string>, signedSheet: boolean): number | null {
   if (row.currency && !/^(RWF|FRW)$/i.test(row.currency.trim())) return null;
   const state = `${row.status ?? ''} ${row.type ?? ''} ${row.direction ?? ''}`;
   if (/failed|pending|declined|revers|refund|chargeback|transfer|withdraw|invoice|loan/i.test(state)) return null;
@@ -29,16 +29,18 @@ function movement(row: Record<string, string>): number | null {
   const debit = parseRwf(row.debit ?? '');
   if (credit !== null && emptyOrZero(row.debit)) return credit;
   if (debit !== null && emptyOrZero(row.credit)) return -debit;
-  const amount = parseRwf(row.amount ?? '');
+  const signed = signedRwf(row.amount ?? '');
+  const amount = signed === null ? null : Math.abs(signed);
   if (amount === null || !emptyOrZero(row.credit) || !emptyOrZero(row.debit)) return null;
   if (/^(income|credit|incoming)$/i.test(row.type ?? row.direction ?? '')) return amount;
   if (/^(expense|debit|outgoing)$/i.test(row.type ?? row.direction ?? '')) return -amount;
-  return null;
+  return signedSheet ? signed : null;
 }
 
 export function checkStatement(rows: Record<string, unknown>[]): StatementCheck {
   const values = rows.filter(row => Object.values(row).some(value => value !== '' && value != null))
-    .map(row => Object.fromEntries(Object.entries(row).map(([key, value]) => [key.trim().toLowerCase(), String(value ?? '').trim()])));
+    .map(normalizeRow);
+  const signedSheet = values.some(row => (signedRwf(row.amount ?? '') ?? 0) < 0);
   const openings = values.filter(row => row.opening_balance).map(row => balance(row.opening_balance));
   const closings = values.filter(row => row.closing_balance).map(row => balance(row.closing_balance));
   const consistent = (items: (number | null)[]) => items.length > 0 && items[0] !== null && items.every(item => item === items[0]);
@@ -50,8 +52,8 @@ export function checkStatement(rows: Record<string, unknown>[]): StatementCheck 
   let checkedTransitions = 0;
   const discrepancies: StatementCheck['discrepancies'] = [];
   values.forEach((row, index) => {
-    const delta = movement(row);
-    const actual = balance(row.running_balance ?? row.balance);
+    const delta = movement(row, signedSheet);
+    const actual = balance(row.balance);
     if (delta === null) complete = false;
     else total += delta;
     if (previous !== null && actual !== null && delta !== null) {

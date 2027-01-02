@@ -17,3 +17,12 @@ export function canPostCapture(candidate: Pick<CaptureCandidate, 'currency' | 't
     && !!fields.category.trim() && fields.payment_confirmed
     && ['MTN MOMO', 'AIRTEL MONEY', 'VISA', 'MASTERCARD', 'PAYPAL', 'BANK CHEQUE'].includes(fields.payment_method);
 }
+/** Mirrors the server rule for one-tap and automatic recording; the server also checks for duplicates. */
+export function isReadyToRecord(candidate: Pick<CaptureCandidate, 'status' | 'provider' | 'treatment' | 'currency' | 'amount_minor' | 'direction' | 'occurred_on' | 'occurred_time' | 'reference' | 'field_confidence'>): boolean {
+  const meta = candidate.field_confidence;
+  return candidate.status === 'needs_review' && ['MTN MoMo', 'Airtel Money', 'Bank'].includes(candidate.provider)
+    && candidate.treatment === 'payment' && candidate.currency === 'RWF' && (candidate.amount_minor ?? 0) > 0
+    && (candidate.direction === 'INCOME' || candidate.direction === 'EXPENSE')
+    && !!candidate.occurred_on && !!candidate.occurred_time && !!candidate.reference
+    && !!meta && typeof meta === 'object' && !Array.isArray(meta) && meta.clarity === 'clear';
+}

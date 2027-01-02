@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initialCaptureFields, missingCaptureFields } from './workflow';
-import type { CaptureCandidate } from './review';
+import { isReadyToRecord, type CaptureCandidate } from './review';
 
 const candidate = { account_id: null, amount_minor: 25000, direction: 'INCOME', occurred_on: '2026-10-20', occurred_time: null, category: 'Salary', provider: 'MTN MoMo', description: 'Received salary' } as CaptureCandidate;
 describe('Simplified capture review', () => {
@@ -20,5 +20,14 @@ describe('Simplified capture review', () => {
   });
   it('does not reuse an unavailable destination', () => {
     expect(initialCaptureFields({ ...candidate, account_id: 'other-owner' }, []).account_id).toBe('');
+  });
+});
+describe('One-tap recording', () => {
+  const ready = { ...candidate, status: 'needs_review', treatment: 'payment', currency: 'RWF', occurred_time: '10:00:00', reference: 'TX1', field_confidence: { clarity: 'clear' } } as CaptureCandidate;
+  it('is offered only for clear, complete payments', () => {
+    expect(isReadyToRecord(ready)).toBe(true);
+    for (const change of [{ occurred_time: null }, { reference: null }, { direction: null }, { treatment: 'loan' }, { field_confidence: { clarity: 'review' } }, { status: 'posted' }]) {
+      expect(isReadyToRecord({ ...ready, ...change })).toBe(false);
+    }
   });
 });

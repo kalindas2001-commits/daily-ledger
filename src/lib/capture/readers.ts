@@ -26,7 +26,11 @@ export async function readCaptureFile(file: File, progress: (state: CaptureProgr
     const data = new DataView(bytes.buffer); let total = 0; let entries = 0;
     for(let i=0;i+46<bytes.length;i++) if(data.getUint32(i,true)===0x02014b50) { const size=data.getUint32(i+24,true); total+=size; entries++; const n=data.getUint16(i+28,true); const name=new TextDecoder().decode(bytes.slice(i+46,i+46+n)); if(/vba|externalLinks/i.test(name)) throw new Error('Macros and external workbook links are not supported.'); }
     if(total>30*1024*1024 || entries>2000 || !entries) throw new Error('Spreadsheet is too large to safely unpack.');
-    const XLSX = await import('xlsx'); const workbook = XLSX.read(bytes, {type:'array',cellFormula:false,cellHTML:false,cellText:true,raw:true});
+    const XLSX = await import('xlsx'); const workbook = XLSX.read(bytes, {type:'array',cellFormula:false,cellHTML:false,cellText:true,cellNF:true,raw:true});
+    // Write Excel dates as year-month-day so a regional display format cannot swap day and month.
+    for (const sheet of Object.values(workbook.Sheets)) for (const [address, cell] of Object.entries(sheet)) {
+      if (!address.startsWith('!') && cell.t === 'n' && cell.z && XLSX.SSF.is_date(cell.z)) cell.w = XLSX.SSF.format(cell.v < 1 ? 'hh:mm:ss' : cell.v % 1 ? 'yyyy-mm-dd hh:mm:ss' : 'yyyy-mm-dd', cell.v);
+    }
     if(workbook.SheetNames.length>10) throw new Error('Use a workbook with at most 10 sheets.');
     const sheets = workbook.SheetNames.map(name => XLSX.utils.sheet_to_json<Record<string,unknown>>(workbook.Sheets[name], {raw:false}));
     const rows = sheets.flat();
