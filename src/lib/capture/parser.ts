@@ -141,7 +141,7 @@ export function parseMessage(text: string, sender = ''): CaptureRecord {
 }
 export function parseText(text: string): CaptureRecord[] {
   return text.split(/\n\s*\n|\n(?=(?:MTN\b|Airtel\b|\*1\d{2}\*|TxId\b|TID\b|Msg:\d|Y'ello|Dear (?:customer|client)|You (?:have )?(?:received|sent|paid|transferred)\b|Your payment of\b|Account (?:has been |was )?(?:credited|debited)\b))/i)
-    .map(s => s.trim()).filter(s => s && !isPromotionalOnly(s)).map(parseMessage);
+    .map(s => s.trim()).filter(s => s && !isPromotionalOnly(s)).map(block => parseMessage(block));
 }
 const PROMOTIONAL = /\b(promotion|promo|offer|win|jackpot|lottery|discount|subscribe|bonus|cashback|advert)\b|igabanyirizwa|gutsindira/i;
 export function isPromotionalOnly(text: string): boolean {
